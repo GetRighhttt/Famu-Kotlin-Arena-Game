@@ -996,3 +996,28 @@ defenders appear after entering the viewport.
 The [gameplay recording](docs/media/defender-spawning.mp4) shows these additions
 with scripted steering at the normal speeds. Watch the defender count increase,
 then stay steady when the runner moves back downfield.
+
+
+## Lesson 15: app icons
+
+Branch `bayne/app-icon` adds a rattler wearing an orange football helmet, with
+FAMU green accents and a football. The same artwork is used by the Android and
+iOS launchers and the desktop window.
+
+<img src="assets/app-icon/app-icon.png" width="160" alt="Rattler football app icon in orange and green">
+
+Android uses an adaptive icon. The transparent foreground and dark green
+background are separate resources, so the launcher can apply its own mask.
+The foreground has extra space around the drawing to keep the helmet and
+football inside that mask. Android 13 and later also have a monochrome layer
+for themed icons. The manifest selects the icon for both regular and round
+launcher shapes.
+
+The iOS asset catalog contains an opaque 1024-pixel square. Xcode generates
+the smaller app-icon sizes from it. The desktop window loads a 512-pixel PNG
+once with `remember` and passes its painter to `Window`.
+
+The [artwork notes](assets/app-icon/README.md) contain the generation prompt
+and exported asset paths. Android installation and icon rendering were checked
+on the connected Samsung SM-G990U. The Android and desktop builds passed,
+and Xcode's asset compiler accepted the iOS catalog.
