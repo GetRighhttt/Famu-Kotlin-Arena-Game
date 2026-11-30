@@ -22,6 +22,7 @@ class FieldCamera(private val fieldScreens: Float = 3f) {
         private set
     val fieldSize: Size get() = Size(viewport.width, viewport.height * fieldScreens)
     val maxOffset: Float get() = fieldSize.height - viewport.height
+    val playingHeight: Float get() = fieldSize.height - 2f * endZoneHeight
     val endZoneHeight: Float get() = viewport.height * 0.12f
 
     /**
@@ -44,6 +45,16 @@ class FieldCamera(private val fieldScreens: Float = 3f) {
         val previous = offsetY
         offsetY = (offsetY - speed * elapsedSeconds).coerceIn(0f, maxOffset)
         return previous - offsetY
+    }
+
+    /**
+     * Map a world-space leading edge to the 100 yards between the goal lines.
+     * The HUD uses this distance. Defender thresholds use the same field dimensions. End zones sit
+     * outside that distance. An unmeasured field reports the full 100 yards.
+     */
+    fun yardsToGoal(leadingEdge: Float): Float {
+        if (playingHeight <= 0f) return 100f
+        return ((leadingEdge - endZoneHeight) / playingHeight).coerceIn(0f, 1f) * 100f
     }
 
     fun reset() { offsetY = maxOffset }

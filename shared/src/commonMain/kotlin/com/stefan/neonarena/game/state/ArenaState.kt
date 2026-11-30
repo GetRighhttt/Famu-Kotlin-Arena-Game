@@ -12,14 +12,14 @@ import com.stefan.neonarena.game.physics.movedBy
 import com.stefan.neonarena.game.physics.touches
 
 /**
- * Owns the runner, defender, and measured field bounds for one arena composition.
+ * Owns the runner, defenders, and measured field bounds for one arena composition.
  *
  * Resize creates the initial players or constrains existing positions. A frame
- * moves the runner first, then directs the defender toward its updated position.
+ * moves the runner first, then directs every defender toward its updated position.
  * World coordinates drive movement and contact. The camera carries the runner
  * forward while input steers within the viewport. Contact or reaching the far
  * end zone ends the run; restart restores positions and camera progress.
- * Both football players reuse the Player geometry model. All coordinates and
+ * All football players reuse the Player geometry model. All coordinates and
  * speeds passed here use pixels; App performs density conversion.
  *
  * @author Stefan Bayne
@@ -29,7 +29,7 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
     val camera = FieldCamera(fieldScreens)
     var player by mutableStateOf<Player?>(null)
         private set
-    var defender by mutableStateOf<Player?>(null)
+    var defenders by mutableStateOf<List<Player>>(emptyList())
         private set
     var size by mutableStateOf(Size.Zero)
         private set
@@ -37,11 +37,14 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
     var status by mutableStateOf(RunStatus.Running)
         private set
 
+    val yardsRemaining: Float
+        get() = player?.let { camera.yardsToGoal(it.position.y - it.radiusIn(size)) } ?: 100f
+
     val isRunning: Boolean
         get() = isReady && status == RunStatus.Running
 
     val isReady: Boolean
-        get() = player != null && defender != null && size.width > 0f && size.height > 0f
+        get() = player != null && defenders.isNotEmpty() && size.width > 0f && size.height > 0f
 
     /**
      * A resize changes the camera offset as well as the visible bounds.
@@ -61,9 +64,13 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
         player = (player?.let { it.copy(position = it.position + offsetChange) } ?: Player(
             camera.screenToWorld(Offset(bounds.width / 2f, bounds.height * 0.85f)), playerRadius,
         )).withinViewport()
-        defender = (defender?.let { it.copy(position = it.position + offsetChange) } ?: Player(
-            camera.screenToWorld(Offset(bounds.width / 2f, bounds.height * 0.15f)), playerRadius,
-        )).constrainedTo(camera.fieldSize)
+        defenders = if (defenders.isEmpty()) {
+            listOf(Player(
+                camera.screenToWorld(Offset(bounds.width / 2f, bounds.height * 0.15f)), playerRadius,
+            ).constrainedTo(camera.fieldSize))
+        } else {
+            defenders.map { it.copy(position = it.position + offsetChange).constrainedTo(camera.fieldSize) }
+        }
         checkForOutcome()
     }
 
@@ -85,16 +92,18 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
         if (!isRunning) return
         player = player?.copy(position = position)?.withinViewport()
         checkForOutcome()
+        if (isRunning) addDefendersForProgress()
+        checkForOutcome()
     }
 
     /**
-     * Recreate both players after returning the camera to the near end.
+     * Recreate the runner and initial defender after returning the camera to the near end.
      * App clears held input before calling this method, so the new run starts with no held steering.
      */
     fun restart() {
         camera.reset()
         player = null
-        defender = null
+        defenders = emptyList()
         status = RunStatus.Running
         resize(size)
     }
@@ -106,7 +115,7 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
      * First advance the camera, then subtract its actual travel from the runner's
      * world y. That keeps an idle runner at the same screen y as the field scrolls.
      * Steering adds direction * runnerSpeed * elapsedSeconds to that world position.
-     * The defender then chases the runner's new position.
+     * Each defender then chases the runner's new position.
      *
      * Check contact between movement steps so either player's move can end the run.
      */
@@ -115,7 +124,6 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
         checkForOutcome()
         if (!isRunning) return
         val runner = player ?: return
-        val opponent = defender ?: return
         val cameraTravel = camera.advance(scrollSpeed, elapsedSeconds)
         val carriedRunner = runner.copy(position = runner.position - Offset(0f, cameraTravel))
         val movedRunner = carriedRunner.movedBy(direction * runnerSpeed, elapsedSeconds, camera.fieldSize)
@@ -124,8 +132,35 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
         // Check the runner's move before moving the defender away from that contact.
         checkForOutcome()
         if (!isRunning) return
-        defender = opponent.chasing(movedRunner.position, defenderSpeed, elapsedSeconds, camera.fieldSize)
+        addDefendersForProgress()
+        defenders = defenders.map { it.chasing(movedRunner.position, defenderSpeed, elapsedSeconds, camera.fieldSize) }
         checkForOutcome()
+    }
+
+    /**
+     * Each 10-yard milestone adds one defender, up to ten before touchdown.
+     * The list size records the milestones already reached, so retreating and
+     * crossing a line again cannot add duplicates. A jump across several lines
+     * fills every missed milestone during the same update. Comparing world y
+     * directly keeps rounding in the displayed yardage out of this decision.
+     *
+     * New defenders start just above the viewport and enter from upfield. Lane
+     * positions cycle across the width so they approach from different sides.
+     */
+    private fun addDefendersForProgress() {
+        val runner = player ?: return
+        val leadingEdge = runner.position.y - runner.radiusIn(size)
+        val milestones = (90 downTo 10 step 10).count { yards ->
+            leadingEdge <= camera.endZoneHeight + camera.playingHeight * yards / 100f
+        }
+        val targetCount = 1 + milestones
+        while (defenders.size < targetCount) {
+            val lanes = listOf(0.2f, 0.8f, 0.4f, 0.6f)
+            val x = size.width * lanes[(defenders.size - 1) % lanes.size]
+            val radius = runner.radiusIn(size)
+            val entry = camera.screenToWorld(Offset(x, -2f * radius))
+            defenders = defenders + Player(entry, playerRadius).constrainedTo(camera.fieldSize)
+        }
     }
 
     /**
@@ -137,9 +172,8 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
     private fun checkForOutcome() {
         if (!isReady || status != RunStatus.Running) return
         val runner = player ?: return
-        val opponent = defender ?: return
         status = when {
-            runner.touches(opponent, size) -> RunStatus.Tackled
+            defenders.any { runner.touches(it, size) } -> RunStatus.Tackled
             camera.offsetY == 0f && runner.position.y - runner.radiusIn(size) <= camera.endZoneHeight -> RunStatus.Touchdown
             else -> RunStatus.Running
         }

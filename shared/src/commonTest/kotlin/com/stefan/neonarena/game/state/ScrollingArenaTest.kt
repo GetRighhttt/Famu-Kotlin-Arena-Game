@@ -59,7 +59,7 @@ class ScrollingArenaTest {
     }
     @Test fun tackleAlsoFreezesTheCamera() {
         val state = arena()
-        state.movePlayerTo(assertNotNull(state.defender).position)
+        state.movePlayerTo(assertNotNull(state.defenders.firstOrNull()).position)
         val offset = state.camera.offsetY
         state.update(Offset.Zero, 240f, 140f, 1f, scrollSpeed = 32f)
         assertEquals(offset, state.camera.offsetY)

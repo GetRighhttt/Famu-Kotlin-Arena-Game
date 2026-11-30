@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import com.stefan.neonarena.game.input.TouchState
+import com.stefan.neonarena.game.state.ArenaState
+import com.stefan.neonarena.ui.arena.Arena
+import kotlin.test.assertEquals
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.stefan.neonarena.game.rendering.drawFootballField
 import java.io.File
@@ -69,6 +74,47 @@ class FieldRenderingTest {
                             assertTrue(header.any { y -> (10..50).any { x -> first.getColor(x, y) == 0xFFF4811F.toInt() } })
                             assertTrue(header.all { y -> (0 until 360).all { x -> first.getColor(x, y) == second.getColor(x, y) } })
                         }
+                    }
+                }
+            }
+        } finally { scene.close() }
+    }
+
+    @Test
+    fun addedDefendersRenderWhenTheyEnterTheViewport() {
+        val state = ArenaState(18f)
+        val touchState = TouchState(8f)
+        val scene = ImageComposeScene(width = 960, height = 640) {
+            Arena(
+                player = state.player,
+                defenders = state.defenders,
+                yardsRemaining = state.yardsRemaining,
+                touchState = touchState,
+                isRunning = state.isRunning,
+                status = state.status,
+                camera = state.camera,
+                onRestart = state::restart,
+                onArenaSizeChanged = state::resize,
+                onTap = { position, _ -> state.movePlayerTo(state.camera.screenToWorld(position)) },
+            )
+        }
+        try {
+            scene.render(0).close()
+            state.update(Offset.Zero, 0f, 0f, 1f, scrollSpeed = state.camera.maxOffset)
+            val targetY = state.camera.endZoneHeight + state.camera.playingHeight * 0.2f + 18f
+            state.movePlayerTo(Offset(100f, targetY))
+            assertEquals(9, state.defenders.size)
+            repeat(10) { state.update(Offset.Zero, 0f, 140f, 0.05f) }
+            scene.render(16_666_667L).use { rendered ->
+                save(rendered, "defender-pressure.png")
+                Bitmap.makeFromImage(rendered).use { bitmap ->
+                    state.defenders.drop(1).forEach { defender ->
+                        val center = state.camera.worldToScreen(defender.position) + Offset(12f, 45f)
+                        val left = (center.x.toInt() - 20).coerceAtLeast(0)
+                        val top = (center.y.toInt() - 20).coerceAtLeast(0)
+                        assertTrue((top..top + 40).any { y -> (left..left + 40).any { x ->
+                            bitmap.getColor(x, y) == 0xFFFDB913.toInt()
+                        } }, "Expected a gold helmet around $center")
                     }
                 }
             }
