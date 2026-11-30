@@ -1020,4 +1020,9 @@ once with `remember` and passes its painter to `Window`.
 The [artwork notes](assets/app-icon/README.md) contain the generation prompt
 and exported asset paths. Android installation and icon rendering were checked
 on the connected Samsung SM-G990U. The Android and desktop builds passed,
-and Xcode's asset compiler accepted the iOS catalog.
+and Xcode's asset compiler accepted the iOS catalog. The signed iOS app also
+built and launched on a physical iPhone 17 Pro.
+
+`Info.plist` sets `CADisableMinimumFrameDurationOnPhone` to true so Compose
+can request the display's supported refresh rate. Compose checks this setting
+at startup. A missing value stops the app before the game screen appears.
