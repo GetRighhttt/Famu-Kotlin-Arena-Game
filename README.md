@@ -1,9 +1,18 @@
 # Kotlin football game lab
 
 Learn Kotlin and Compose Multiplatform by building a small football game for
-Android, desktop, and iOS. Steer the FAMU runner past a BCU defender toward the
+Android, desktop, and iOS. Steer the FAMU runner past BCU defenders toward the
 Rattlers end zone. The lessons follow how input changes state, how time moves
 players, and how Canvas turns their positions into a screen.
+
+## Gameplay preview
+
+![Gameplay with a growing group of BCU defenders and a live yardage display](docs/media/defender-spawning.gif)
+
+[Watch or download the 30-second MP4](docs/media/defender-spawning.mp4).
+The clip captures the shared desktop renderer with scripted steering at the
+current gameplay speeds. It starts with one defender and reaches eight during
+the run. The animated preview plays at 5 fps. The MP4 plays at 30 fps at 960 × 640.
 
 ## Start here
 
@@ -27,9 +36,8 @@ that point to stop, or release your finger. A mouse drag works too. A tap jumps
 the runner to that spot as a coordinate-learning shortcut. Choose Try again
 after a tackle or touchdown.
 
-The latest published gameplay checkpoint is
-[`bayne/gameday-presentation`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/gameday-presentation).
-The lesson sections below describe their own checkpoints. For example, the
+This checkpoint is `bayne/defender-spawning`. It adds a defender every
+10 yards. The lesson sections below describe their own checkpoints. For example, the
 tap lesson has circles and the latest checkpoint has football uniforms.
 
 The source code is available under the [MIT license](LICENSE).
@@ -38,9 +46,13 @@ The source code is available under the [MIT license](LICENSE).
 
 The field is three viewport heights long. A camera starts at the near end and
 advances toward the Rattlers end zone at 32.dp per second. The runner steers
-within the visible area at 240.dp per second while a BCU defender chases at
-140.dp per second. Yard numbers, goalposts, and RATTLERS! lettering use the
-same world coordinates as the field.
+within the visible area at 240.dp per second while BCU defenders chase at
+140.dp per second. Start with one defender, then face another every 10 yards
+upfield, through the 90-yard milestone. The bottom strip shows the active
+defender count. Retreating and crossing the same line again keeps that count
+steady.
+Yard numbers, goalposts, and RATTLERS! lettering use the same world coordinates
+as the field.
 
 Contact stops the run with a tackle. Once the far end is fully revealed,
 reaching its goal line scores a touchdown. Either result offers Try again,
@@ -56,7 +68,7 @@ run, so a stopped result screen is intentionally stationary.
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerCollision.kt` | Circle contact calculation |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/RunResultOverlay.kt` | Result card and restart action |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt` | World/viewport coordinates and automatic camera motion |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt` | Owns both football players, field size, and frame updates |
+| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt` | Owns the runner, defenders, field size, and frame updates |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/physics/DefenderMovement.kt` | Pursuit direction and travel distance |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/rendering/DefenderDrawing.kt` | BCU uniform and heading toward the runner |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/loop/GameLoop.kt` | Frame timing and elapsed-time updates |
@@ -85,12 +97,12 @@ so Gradle's version matches the project. Android builds use SDK 36 with a
 minimum device API of 26. iOS builds require macOS and Xcode. The checked-in
 versions are in [the version catalog](gradle/libs.versions.toml).
 
-For the latest published gameplay checkpoint, clone and select its branch.
+To try the defender-spawning lesson, clone and select its branch.
 
 ```sh
-git clone https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game.git
-cd Neon_Kotlin_Arena_Game
-git switch bayne/gameday-presentation
+git clone https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game.git
+cd Famu-Kotlin-Arena-Game
+git switch bayne/defender-spawning
 ```
 
 Open this directory in Android Studio with the Kotlin Multiplatform plugin.
@@ -143,28 +155,30 @@ for example. Commit or stash any experiments before switching branches.
 
 Work branches use `bayne/<lesson-name>` and start from local `develop` after
 the preceding lesson is integrated. Later lessons are reviewed in a
-[PR stack](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/stack/5),
+[PR stack](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/stack/5),
 where each PR targets the preceding lesson. The default `master` branch
 contains the original experiments.
 
 | Branch | Lesson |
 | --- | --- |
-| [`bayne/project-setup`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/project-setup) | [Platform launchers and shared screen](#how-the-screen-starts) |
-| [`bayne/draw-arena`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/draw-arena) | [Canvas layout and arena drawing](#lesson-1-coordinates-and-shapes) |
-| [`bayne/draw-player`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/draw-player) | [Circle drawing and coordinates](#lesson-1-coordinates-and-shapes) |
-| [`bayne/tap-input`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/tap-input) | [Observable position and tap gestures](#lesson-2-position-state-and-input) |
-| [`bayne/player-state`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/player-state) | [Player data and arena boundaries](#lesson-3-player-state-and-arena-boundaries) |
-| [`bayne/color-scheme`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/color-scheme) | [FAMU player colors and BCU opposition palette](#color-scheme-famu-and-bcu) |
-| [`bayne/game-loop`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/game-loop) | [Frames, velocity, and elapsed time](#lesson-7-the-game-loop) |
-| [`bayne/keyboard-controls`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/keyboard-controls) | [Held keys, focus, and diagonal movement](#lesson-8-keyboard-controls) |
-| [`bayne/touch-controls`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/touch-controls) | [Continuous movement from touch input](#lesson-9-touch-controls) |
-| [`bayne/chasing-enemy`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/chasing-enemy) | [Direction vectors and a chasing BCU defender](#lesson-10-a-chasing-bcu-defender) |
-| [`bayne/collisions`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/collisions) | [Circle contact, tackles, and restart](#lesson-11-tackles-and-restart) |
-| [`bayne/end-zone`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/end-zone) | [Camera scrolling, field markings, and touchdown](#lesson-12-scrolling-a-world-through-a-viewport) |
-| [`bayne/gameday-presentation`](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/tree/bayne/gameday-presentation) | [Stadium paint and a fixed yardage display (current)](#lesson-13-painting-the-field-and-reading-the-drive) |
+| [`bayne/project-setup`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/project-setup) | [Platform launchers and shared screen](#how-the-screen-starts) |
+| [`bayne/draw-arena`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/draw-arena) | [Canvas layout and arena drawing](#lesson-1-coordinates-and-shapes) |
+| [`bayne/draw-player`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/draw-player) | [Circle drawing and coordinates](#lesson-1-coordinates-and-shapes) |
+| [`bayne/tap-input`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/tap-input) | [Observable position and tap gestures](#lesson-2-position-state-and-input) |
+| [`bayne/player-state`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/player-state) | [Player data and arena boundaries](#lesson-3-player-state-and-arena-boundaries) |
+| [`bayne/color-scheme`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/color-scheme) | [FAMU player colors and BCU opposition palette](#color-scheme-famu-and-bcu) |
+| [`bayne/game-loop`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/game-loop) | [Frames, velocity, and elapsed time](#lesson-7-the-game-loop) |
+| [`bayne/keyboard-controls`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/keyboard-controls) | [Held keys, focus, and diagonal movement](#lesson-8-keyboard-controls) |
+| [`bayne/touch-controls`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/touch-controls) | [Continuous movement from touch input](#lesson-9-touch-controls) |
+| [`bayne/chasing-enemy`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/chasing-enemy) | [Direction vectors and a chasing BCU defender](#lesson-10-a-chasing-bcu-defender) |
+| [`bayne/collisions`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/collisions) | [Circle contact, tackles, and restart](#lesson-11-tackles-and-restart) |
+| [`bayne/end-zone`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/end-zone) | [Camera scrolling, field markings, and touchdown](#lesson-12-scrolling-a-world-through-a-viewport) |
+| [`bayne/gameday-presentation`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/gameday-presentation) | [Stadium paint and a fixed yardage display](#lesson-13-painting-the-field-and-reading-the-drive) |
+| [`bayne/defender-spawning`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/defender-spawning) | [Defenders every 10 yards](#lesson-14-defenders-every-10-yards) |
 
-Possible future lessons include timed defender spawning, pausing on focus loss,
-and feedback for tackles and touchdowns. Each would introduce one concept with
+The current experiment is on `bayne/defender-spawning`, based on `develop`.
+It adds defenders at yard milestones. Possible future lessons include pausing
+on focus loss and feedback for tackles and touchdowns. Each would introduce one concept with
 an experiment and a runnable checkpoint.
 
 ## Follow one frame
@@ -181,7 +195,7 @@ Read these files in order on the latest gameplay checkpoint.
    convert held input to a direction. App uses touch while a drag is active.
    Multiplying direction by speed gives velocity in pixels per second.
 4. [ArenaState.update](shared/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt)
-   advances the camera, moves the runner, checks contact, then moves the defender
+   advances the camera, moves the runner, checks contact, then moves every defender
    and checks again. `copy` creates a new Player. Assigning it to observable
    state lets Compose schedule the work that reads that state again.
 5. [Arena.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/Arena.kt)
@@ -835,7 +849,7 @@ readable text and button layout. The debug build is installed on that device.
 ## Lesson 12: scrolling a world through a viewport
 
 Checkpoint `bayne/end-zone` adds camera scrolling after the collision lesson.
-[PR #9](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/pull/9) contains
+[PR #9](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/pull/9) contains
 this step and targets `bayne/collisions`.
 
 This lesson creates a field
@@ -927,7 +941,7 @@ this build. Scrolling pauses on a tackle or touchdown until Try again.
 ## Lesson 13: painting the field and reading the drive
 
 Checkpoint `bayne/gameday-presentation` builds on the scrolling field.
-[PR #10](https://github.com/GetRighhttt/Neon_Kotlin_Arena_Game/pull/10) contains
+[PR #10](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/pull/10) contains
 this step and targets `bayne/end-zone`.
 
 The turf bands, Orlando midfield diamond, and end-zone stripes are field paint.
@@ -939,3 +953,46 @@ The strip measures from the front edge of the runner to the far goal line.
 Dividing by the distance between the goal lines gives a fraction of the
 100-yard playing field. The readout rounds up to the next whole yard. Steer
 downfield for a moment and watch the marker move back toward the start.
+
+
+## Lesson 14: defenders every 10 yards
+
+Branch `bayne/defender-spawning` starts with one defender. Reaching 10 yards
+upfield adds a second. Each further 10-yard milestone adds another, up to ten
+defenders at 90 yards. The runner's leading edge determines the yard line reached. Camera travel,
+steering, and the tap shortcut can all move that edge past a threshold.
+
+`ArenaState` now owns a `List<Player>` called `defenders`. Each frame uses `map`
+to move every defender toward the runner. `any` ends the run if at least one
+defender touches the runner. The Canvas uses `forEach` to draw each uniform.
+These collection operations build on the single-defender lesson.
+
+The defender count records the milestones already reached. Moving backward
+keeps the existing defenders, and crossing a milestone again adds none. A
+single move across several milestones adds every missing defender. Try again
+clears the list and creates the initial defender.
+
+New defenders enter just above the viewport, cycling through lanes at 20%,
+80%, 40%, and 60% of the field width. Near the far end, their world positions
+clamp to the field. All defenders run at 140 dp/s. The runner remains at 240 dp/s. The experiment
+changes the number of pursuers as the runner advances.
+
+`FieldCamera.playingHeight` excludes both end zones. Spawn thresholds compare
+the runner's world y directly with each milestone's world y. This prevents
+rounding a yardage fraction from delaying an addition at an exact line. The
+HUD receives `ArenaState.yardsRemaining`, which uses the same field dimensions.
+
+Try reaching the first threshold, retreating, and crossing it again. The count
+should stay at two. Then advance to the next threshold and watch a third enter
+from the opposite side. For an experiment, adjust `defenderSpeed` in App and
+compare how long you can evade the growing group.
+
+Regression checks cover exact thresholds, repeated crossings, multiple additions
+in one move, camera carry, pursuit by all defenders, contact with an added
+defender, resizing, and restart. A desktop rendering check confirms the new
+defenders appear after entering the viewport.
+
+
+The [gameplay recording](docs/media/defender-spawning.mp4) shows these additions
+with scripted steering at the normal speeds. Watch the defender count increase,
+then stay steady when the runner moves back downfield.

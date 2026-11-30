@@ -43,7 +43,8 @@ import com.stefan.neonarena.ui.theme.GameColors
 @Composable
 fun Arena(
     player: Player?,
-    defender: Player?,
+    defenders: List<Player>,
+    yardsRemaining: Float,
     touchState: TouchState,
     isRunning: Boolean,
     status: RunStatus,
@@ -69,7 +70,7 @@ fun Arena(
                     .onSizeChanged { onArenaSizeChanged(it.toSize()) }
                     .then(if (isRunning) Modifier.onArenaTap(onTap).touchControls(touchState) else Modifier)
                     .semantics {
-                        contentDescription = "Football field with a FAMU runner and BCU defender. " +
+                        contentDescription = "Football field with a FAMU runner and ${defenders.size} BCU defenders. " +
                             when (status) {
                                 RunStatus.Tackled -> "Run stopped after a tackle."
                                 RunStatus.Touchdown -> "Touchdown. Run completed."
@@ -79,7 +80,7 @@ fun Arena(
             ) {
                 translate(top = -camera.offsetY) {
                     drawFootballField(camera.fieldSize, camera.endZoneHeight, textMeasurer)
-                    defender?.let { drawDefender(it, player?.position) }
+                    defenders.forEach { drawDefender(it, player?.position) }
                     player?.let { drawPlayer(it) }
                 }
             }
@@ -92,6 +93,6 @@ fun Arena(
                 }
             }
         }
-        DriveStrip(player, camera)
+        DriveStrip(yardsRemaining, defenders.size)
     }
 }

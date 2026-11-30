@@ -14,7 +14,7 @@ import com.stefan.neonarena.game.state.ArenaState
 import com.stefan.neonarena.ui.arena.Arena
 
 /**
- * Connects input, frame timing, and arena state for the runner and chasing defender.
+ * Connects input, frame timing, and arena state for the runner and chasing defenders.
  * Screen-specific dp values become pixels here before entering game calculations.
  *
  * @author Stefan Bayne
@@ -40,7 +40,8 @@ fun App() {
     key(arenaState) {
         Arena(
             player = arenaState.player,
-            defender = arenaState.defender,
+            defenders = arenaState.defenders,
+            yardsRemaining = arenaState.yardsRemaining,
             touchState = touchState,
             isRunning = arenaState.isRunning,
             status = arenaState.status,

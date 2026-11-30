@@ -14,8 +14,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stefan.neonarena.game.model.Player
-import com.stefan.neonarena.game.state.FieldCamera
 import com.stefan.neonarena.ui.theme.GameColors
 import kotlin.math.ceil
 
@@ -60,23 +58,21 @@ private fun TeamLabel(name: String, accent: Color) {
 }
 
 /**
- * Convert the runner's leading-edge distance to a fraction of the playing field.
- * The two end zones are excluded from the 100-yard length. Multiplying the fraction
- * by 100 gives yards remaining. Subtracting it from one gives progress toward goal.
- * ceil rounds the readout up so a fraction of a yard still appears as one yard.
+ * ArenaState supplies yards remaining using the same goal-line calculation as
+ * defender spawning. Divide by 100 for the fraction left, then subtract it from
+ * one to place the progress marker. ceil rounds a partial yard up in the readout.
  */
 @Composable
-internal fun DriveStrip(player: Player?, camera: FieldCamera) {
-    val playingHeight = camera.fieldSize.height - 2f * camera.endZoneHeight
-    val distance = if (player != null && playingHeight > 0f) {
-        val leadingEdge = player.position.y - player.radiusIn(camera.viewport)
-        ((leadingEdge - camera.endZoneHeight) / playingHeight).coerceIn(0f, 1f)
-    } else 1f
+internal fun DriveStrip(yardsRemaining: Float, defenderCount: Int) {
+    val distance = yardsRemaining / 100f
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        BasicText("$defenderCount DEF", style = TextStyle(
+            color = GameColors.bcuGold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        ))
         BasicText("TO GOAL", style = TextStyle(
             color = GameColors.fieldLine, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
         ))
