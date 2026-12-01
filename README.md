@@ -30,9 +30,22 @@ numbers follow the branch order in the table.
 4. Try a lesson's experiment. Predict the result, change one value, then run
    again and compare what you see with your prediction.
 
-The opening playbook introduces the runner, defenders, and goal line. Choose
-Start drive on the last card, or Skip intro to play immediately. Try again
-starts a fresh drive without replaying the cards.
+The title screen opens in the stadium tunnel. Choose Play to start the drive
+or How to play for three full-screen lessons on steering, defenders, and scoring.
+Try again starts a fresh drive from the result screen.
+
+The [stadium tunnel artwork](shared/src/commonMain/composeResources/drawable/stadium_tunnel.jpg)
+ships as a shared Compose resource. The title screen animates its scale on a
+graphics layer while the buttons stay in place.
+
+<details>
+<summary>Stadium artwork prompt</summary>
+
+Generated with the built-in ImageGen tool.
+
+> Use case: stylized-concept. Asset type: full-bleed mobile and desktop arcade football game opening artwork. A dramatic, near-photoreal sports key art image looking out from a dark stadium tunnel into a packed American college football stadium at night, inspired by an Orlando rivalry game. One ball carrier from behind in an unbranded orange jersey and a dark green helmet with a cream stripe, holding an American football at their side. The athlete fills the center top and middle, floodlights on both sides, orange and emerald stadium atmosphere, visible turf and moody mist. Deep forest shadows, cream floodlights, authentic realistic equipment, editorial film grain, powerful chiaroscuro, crisp enough for game key art. Portrait 4:5 or 2:3 composition with the subject centered, keep the main helmet and shoulders inside the middle sixty percent both ways so a landscape crop still reads. Bottom quarter dark enough for a black gradient and separate UI title. No text, numbers, letters, logo, watermark, UI or readable signage.
+
+</details>
 
 Use WASD or arrow keys on desktop. On touchscreens, drag away from the point
 where your finger first touched the field and hold to keep moving. Return to

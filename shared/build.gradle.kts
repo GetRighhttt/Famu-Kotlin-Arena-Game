@@ -22,6 +22,7 @@ kotlin {
         namespace = "com.stefan.neonarena.shared"
         compileSdk = 36
         minSdk = 26
+        androidResources.enable = true
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
@@ -45,9 +46,15 @@ kotlin {
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.ui)
+            implementation(libs.compose.backhandler)
+            implementation(libs.compose.resources)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.stefan.neonarena.resources"
 }
