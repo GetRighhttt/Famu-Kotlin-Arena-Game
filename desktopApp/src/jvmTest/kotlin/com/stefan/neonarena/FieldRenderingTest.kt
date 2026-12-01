@@ -2,6 +2,11 @@ package com.stefan.neonarena
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -39,18 +44,36 @@ class FieldRenderingTest {
         } finally { bitmap.close() }
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun ImageComposeScene.pressButton(label: String) {
+        fun SemanticsNode.descendants(): Sequence<SemanticsNode> = sequence {
+            yield(this@descendants)
+            for (child in children) yieldAll(child.descendants())
+        }
+
+        val button = semanticsOwners.flatMap { it.rootSemanticsNode.descendants().toList() }.single {
+            it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
+                it.config.getOrNull(SemanticsActions.OnClick) != null
+        }
+        assertTrue(button.config[SemanticsActions.OnClick].action?.invoke() == true)
+    }
+
     @Test
     fun appFrameClockMovesYardLinesDownward() {
-        val scene = ImageComposeScene(width = 960, height = 640) { App() }
+        val scene = ImageComposeScene(width = 960, height = 640) { App(useKeyboardHints = true) }
         try {
-            scene.render(0).close()
-            scene.render(16_666_667L).close()
-            val before = scene.render(33_333_334L)
+            var frame = 0
+            fun renderFrame() = scene.render(frame++ * 16_666_667L)
+            repeat(30) { renderFrame().close() }
+            renderFrame().use { save(it, "landscape-playbook.png") }
+            scene.pressButton("Skip intro")
+            repeat(18) { renderFrame().close() }
+            val before = renderFrame()
             val firstLine = firstYardLine(before)
             save(before, "scroll-before.png")
             before.close()
-            for (frame in 3..62) scene.render(frame * 16_666_667L).close()
-            val after = scene.render(63 * 16_666_667L)
+            repeat(59) { renderFrame().close() }
+            val after = renderFrame()
             val movement = firstYardLine(after) - firstLine
             save(after, "scroll-after.png")
             after.close()
@@ -62,12 +85,25 @@ class FieldRenderingTest {
     fun portraitMatchupStaysInPlaceWhileTheFieldScrolls() {
         val scene = ImageComposeScene(width = 360, height = 720) { App() }
         try {
-            scene.render(0).close()
-            scene.render(16_666_667L).close()
-            scene.render(33_333_334L).use { before ->
+            var frame = 0
+            fun renderFrame() = scene.render(frame++ * 16_666_667L)
+            repeat(30) { renderFrame().close() }
+            renderFrame().use { intro ->
+                save(intro, "portrait-playbook.png")
+                repeat(90) { renderFrame().close() }
+                renderFrame().use { waiting ->
+                    assertTrue(intro.encodeToData()!!.bytes.contentEquals(waiting.encodeToData()!!.bytes))
+                }
+            }
+            for (button in listOf("Next", "Back", "Next", "Next", "Start drive")) {
+                scene.pressButton(button)
+                renderFrame().close()
+            }
+            repeat(18) { renderFrame().close() }
+            renderFrame().use { before ->
                 save(before, "portrait-drive.png")
-                for (frame in 3..62) scene.render(frame * 16_666_667L).close()
-                scene.render(63 * 16_666_667L).use { after ->
+                repeat(60) { renderFrame().close() }
+                renderFrame().use { after ->
                     Bitmap.makeFromImage(before).use { first ->
                         Bitmap.makeFromImage(after).use { second ->
                             val header = 0 until 40
