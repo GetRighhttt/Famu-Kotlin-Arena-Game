@@ -30,6 +30,10 @@ numbers follow the branch order in the table.
 4. Try a lesson's experiment. Predict the result, change one value, then run
    again and compare what you see with your prediction.
 
+The opening playbook introduces the runner, defenders, and goal line. Choose
+Start drive on the last card, or Skip intro to play immediately. Try again
+starts a fresh drive without replaying the cards.
+
 Use WASD or arrow keys on desktop. On touchscreens, drag away from the point
 where your finger first touched the field and hold to keep moving. Return to
 that point to stop, or release your finger. A mouse drag works too. A tap jumps
@@ -48,8 +52,8 @@ The field is three viewport heights long. A camera starts at the near end and
 advances toward the Rattlers end zone at 32.dp per second. The runner steers
 within the visible area at 240.dp per second while BCU defenders chase at
 140.dp per second. Start with one defender, then face another every 10 yards
-upfield, through the 90-yard milestone. The bottom strip shows the active
-defender count. Retreating and crossing the same line again keeps that count
+upfield, through the 90-yard milestone. The scoreboard below the field shows yards to the goal and the active
+defender count. Each orange segment on its meter covers ten yards. Retreating and crossing the same line again keeps that count
 steady.
 Yard numbers, goalposts, and RATTLERS! lettering use the same world coordinates
 as the field.

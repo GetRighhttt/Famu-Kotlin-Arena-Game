@@ -31,6 +31,7 @@ import com.stefan.neonarena.game.input.touchControls
 import com.stefan.neonarena.game.rendering.drawDefender
 import com.stefan.neonarena.game.rendering.drawFootballField
 import com.stefan.neonarena.game.rendering.drawPlayer
+import kotlin.math.ceil
 import com.stefan.neonarena.ui.theme.GameColors
 
 /**
@@ -54,6 +55,8 @@ fun Arena(
     onTap: (Offset, Size) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Round up so the scoreboard shows one yard until the runner crosses the goal line.
+    val yardsToGoal = ceil(yardsRemaining).toInt()
     val textMeasurer = rememberTextMeasurer()
     Column(
         modifier = modifier.fillMaxSize()
@@ -86,13 +89,13 @@ fun Arena(
             }
             if (status != RunStatus.Running) {
                 Box(
-                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.65f)).padding(16.dp),
+                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)).padding(16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    RunResultOverlay(status, onRestart)
+                    RunResultOverlay(status, yardsToGoal, onRestart)
                 }
             }
         }
-        DriveStrip(yardsRemaining, defenders.size)
+        DriveStrip(yardsToGoal, defenders.size)
     }
 }

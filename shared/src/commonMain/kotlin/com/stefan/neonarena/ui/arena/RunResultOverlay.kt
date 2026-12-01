@@ -1,20 +1,22 @@
 package com.stefan.neonarena.ui.arena
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -32,39 +34,42 @@ import com.stefan.neonarena.ui.theme.GameColors
  * @since 2026-11-27
  */
 @Composable
-fun RunResultOverlay(status: RunStatus, onRestart: () -> Unit) {
-    val title: String
-    val message: String
-    when (status) {
-        RunStatus.Running -> return
-        RunStatus.Tackled -> { title = "Tackled"; message = "BCU stopped the run." }
-        RunStatus.Touchdown -> { title = "Touchdown!"; message = "FAMU reached the end zone." }
-    }
-    val accent = if (status == RunStatus.Touchdown) GameColors.famuOrange else GameColors.bcuGold
+fun RunResultOverlay(status: RunStatus, yardsToGoal: Int, onRestart: () -> Unit) {
+    if (status == RunStatus.Running) return
+
+    val scored = status == RunStatus.Touchdown
+    val teamColor = if (scored) GameColors.arenaSurface else GameColors.bcuMaroon
+    val unit = if (yardsToGoal == 1) "yard" else "yards"
     Column(
-        modifier = Modifier.widthIn(max = 320.dp)
-            .fillMaxWidth()
-            .background(GameColors.background)
-            .border(1.dp, GameColors.rail)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth()
+            .background(GameColors.cream).verticalScroll(rememberScrollState()),
     ) {
-        Box(Modifier.fillMaxWidth(0.18f).height(4.dp).background(accent))
-        BasicText(title, style = TextStyle(
-            color = GameColors.cream, fontSize = 34.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
-        ))
-        BasicText(message, style = TextStyle(
-            color = GameColors.fieldLine, fontSize = 16.sp,
-        ))
-        Box(
-            modifier = Modifier.fillMaxWidth().background(accent)
-                .clickable(role = Role.Button, onClick = onRestart)
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center,
+        BasicText(
+            if (scored) "FAMU  /  OFFENSE" else "BCU  /  DEFENSE",
+            modifier = Modifier.fillMaxWidth().background(teamColor).padding(horizontal = 18.dp, vertical = 8.dp),
+            style = TextStyle(color = GameColors.cream, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BasicText("Try again", style = TextStyle(
-                color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-            ))
+            BasicText(
+                if (scored) "Touchdown!" else "Tackled", modifier = Modifier.semantics { heading() },
+                style = TextStyle(color = GameColors.background, fontSize = 34.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
+            )
+            BasicText(
+                if (scored) "The Rattlers reached the end zone." else "$yardsToGoal $unit short of the end zone.",
+                style = TextStyle(color = GameColors.background, fontSize = 16.sp),
+            )
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).background(teamColor)
+                    .clickable(role = Role.Button, onClick = onRestart).heightIn(min = 48.dp).padding(8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText("Try again", style = TextStyle(
+                    color = GameColors.cream, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                ))
+            }
         }
     }
 }

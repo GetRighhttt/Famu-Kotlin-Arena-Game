@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -15,7 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stefan.neonarena.ui.theme.GameColors
-import kotlin.math.ceil
 
 /**
  * Keeps the matchup and distance to the goal in screen coordinates while the field scrolls.
@@ -44,51 +44,65 @@ internal fun MatchupStrip() {
             "Florida Classic", modifier = Modifier.weight(1f),
             style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 21.sp),
         )
-        TeamLabel("FAMU", GameColors.famuOrange)
-        TeamLabel("BCU", GameColors.bcuGold)
+        TeamLabel("FAMU", GameColors.arenaSurface)
+        TeamLabel("BCU", GameColors.bcuMaroon)
     }
 }
 
 @Composable
-private fun TeamLabel(name: String, accent: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Box(Modifier.size(3.dp, 13.dp).background(accent))
-        BasicText(name, style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Bold, fontSize = 13.sp))
+private fun TeamLabel(name: String, background: Color) {
+    BasicText(
+        name, modifier = Modifier.background(background).padding(horizontal = 7.dp, vertical = 3.dp),
+        style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Black, fontSize = 12.sp),
+    )
+}
+
+/** The strip sits below the Canvas so the drive stays readable as the field scrolls. */
+@Composable
+internal fun DriveStrip(yardsToGoal: Int, defenderCount: Int) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                BasicText(
+                    yardsToGoal.toString(), modifier = Modifier.alignByBaseline(),
+                    style = TextStyle(color = GameColors.cream, fontSize = 26.sp, fontWeight = FontWeight.Black),
+                )
+                BasicText(
+                    if (yardsToGoal == 1) "YD TO GOAL" else "YDS TO GOAL", modifier = Modifier.alignByBaseline(),
+                    style = TextStyle(color = GameColors.fieldLine, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                )
+            }
+            BasicText(
+                if (defenderCount == 1) "1 DEFENDER" else "$defenderCount DEFENDERS",
+                style = TextStyle(color = GameColors.bcuGold, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+            )
+        }
+        DriveMeter(yardsToGoal)
     }
 }
 
 /**
- * ArenaState supplies yards remaining using the same goal-line calculation as
- * defender spawning. Divide by 100 for the fraction left, then subtract it from
- * one to place the progress marker. ceil rounds a partial yard up in the readout.
+ * Each segment covers ten yards. Subtract its starting yard before clamping the
+ * fill fraction, so a runner 24 yards upfield fills two segments and 40% of the third.
  */
 @Composable
-internal fun DriveStrip(yardsRemaining: Float, defenderCount: Int) {
-    val distance = yardsRemaining / 100f
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        BasicText("$defenderCount DEF", style = TextStyle(
-            color = GameColors.bcuGold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-        ))
-        BasicText("TO GOAL", style = TextStyle(
-            color = GameColors.fieldLine, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
-        ))
-        Canvas(Modifier.weight(1f).height(9.dp)) {
-            val y = size.height / 2f
-            val marker = Offset(size.width * (1f - distance), y)
-            drawLine(GameColors.rail, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
-            drawLine(GameColors.famuOrange, Offset(0f, y), marker, 2.dp.toPx())
-            for (tick in 1..9) {
-                val x = size.width * tick / 10f
-                drawLine(GameColors.fieldLine, Offset(x, y - 2.dp.toPx()), Offset(x, y + 2.dp.toPx()), 1.dp.toPx())
-            }
-            drawCircle(GameColors.famuOrange, 3.dp.toPx(), marker)
+private fun DriveMeter(yardsToGoal: Int) {
+    Canvas(Modifier.fillMaxWidth().height(5.dp)) {
+        val gap = 2.dp.toPx().coerceAtMost(size.width / 20f)
+        val width = (size.width - 9 * gap) / 10
+        val yardsUpfield = 100 - yardsToGoal
+        repeat(10) { segment ->
+            val left = Offset(segment * (width + gap), 0f)
+            val fill = ((yardsUpfield - segment * 10) / 10f).coerceIn(0f, 1f)
+            drawRect(GameColors.rail, left, Size(width, size.height))
+            drawRect(GameColors.famuOrange, left, Size(width * fill, size.height))
         }
-        BasicText("${ceil(distance * 100).toInt()} YD", style = TextStyle(
-            color = GameColors.cream, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-        ))
     }
 }
