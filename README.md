@@ -7,12 +7,16 @@ players, and how Canvas turns their positions into a screen.
 
 ## Gameplay preview
 
-![Gameplay with a growing group of BCU defenders and a live yardage display](docs/media/defender-spawning.gif)
+<p>
+  <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
+  <img src="docs/media/kickoff-playbook.png" width="225" alt="Full-screen playbook showing how to dodge BCU defenders">
+  <img src="docs/media/kickoff-drive.png" width="225" alt="FAMU runner weaving through defenders with yards and defender count on the scoreboard">
+</p>
 
-[Watch or download the 30-second MP4](docs/media/defender-spawning.mp4).
-The clip captures the shared desktop renderer with scripted steering at the
-current gameplay speeds. It starts with one defender and reaches eight during
-the run. The animated preview plays at 5 fps. The MP4 plays at 30 fps at 960 × 640.
+- [Watch the kickoff and playbook (12 sec, MP4)](docs/media/kickoff-walkthrough.mp4?raw=true) covers the stadium reveal and all three playbook pages.
+- [Watch a drive (17 sec, MP4)](docs/media/bcu-defender-drive.mp4?raw=true) follows a run from one defender to six, ending in a tackle.
+
+Both clips use scripted steering and navigation in the shared Compose renderer at 480 × 800.
 
 ## Start here
 
@@ -53,9 +57,9 @@ that point to stop, or release your finger. A mouse drag works too. A tap jumps
 the runner to that spot as a coordinate-learning shortcut. Choose Try again
 after a tackle or touchdown.
 
-This checkpoint is `bayne/defender-spawning`. It adds a defender every
-10 yards. The lesson sections below describe their own checkpoints. For example, the
-tap lesson has circles and the latest checkpoint has football uniforms.
+The previews show the `bayne/kickoff-intro` checkpoint. Each lesson below
+describes its own branch, from the circles in the tap lesson to the football
+uniforms used in later checkpoints.
 
 The source code is available under the [MIT license](LICENSE).
 
