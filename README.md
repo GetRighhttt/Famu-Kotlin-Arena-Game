@@ -1,7 +1,7 @@
 # Kotlin football game lab
 
 Learn Kotlin and Compose Multiplatform by building a small football game for
-Android, desktop, and iOS. Steer a FAMU runner past a BCU defender toward the
+Android, desktop, and iOS. Steer a FAMU runner past BCU defenders toward the
 Rattlers end zone. Each lesson adds a working piece of the game and explains
 how input, state, time, and Canvas drawing fit together.
 
@@ -9,15 +9,20 @@ The current game and full learning guide are on
 [`develop`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/develop).
 `master` contains the original drawing and tap experiments.
 
-![Desktop gameplay showing the FAMU runner, BCU defender, yard marks, and yards-to-go display](docs/images/desktop-game.png)
+## Gameplay preview
 
-<details>
-<summary>See the portrait layout</summary>
+<p>
+  <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
+  <img src="docs/media/kickoff-playbook.png" width="225" alt="Full-screen playbook showing how to dodge BCU defenders">
+  <img src="docs/media/kickoff-drive.png" width="225" alt="FAMU runner weaving through defenders with yards and defender count on the scoreboard">
+</p>
 
-<p>Rendered at 360 × 720 to show how the shared screen fits a narrow viewport.</p>
-<img src="docs/images/portrait-game.png" width="270" alt="Portrait game layout with the matchup above the field and yards remaining below it">
+- [Watch the kickoff and playbook (12 sec, MP4)](docs/media/kickoff-walkthrough.mp4?raw=true) covers the stadium reveal and all three playbook pages.
+- [Watch a drive (17 sec, MP4)](docs/media/bcu-defender-drive.mp4?raw=true) follows a run from one defender to six, ending in a tackle.
 
-</details>
+Both clips use scripted steering and navigation in the shared Compose renderer at 480 × 800.
+
+The previews show the [kickoff checkpoint](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/kickoff-intro).
 
 ## Start here
 
@@ -57,9 +62,11 @@ finger-down position and hold to steer. Return to that position to stop steering
 or release your finger. Mouse dragging works too. Tapping jumps the runner to
 the tapped spot as a coordinate-learning shortcut.
 
-The field scrolls automatically toward the Rattlers end zone. Avoid the chasing
-BCU defender and reach the far goal line once the camera reveals the end zone.
-A tackle or touchdown ends the run. Select Try again to restart.
+On the kickoff checkpoint, choose Play to start a drive or How to play to see
+the controls and scoring rules. The field scrolls toward the Rattlers end zone.
+Another BCU defender joins every 10 yards you reach. The scoreboard shows
+yards to goal and active defenders. A tackle or touchdown ends the run. Select
+Try again to restart.
 
 ## Follow the lessons
 
