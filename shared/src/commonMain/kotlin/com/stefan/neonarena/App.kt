@@ -16,7 +16,10 @@ import com.stefan.neonarena.game.input.keyboardControls
 import com.stefan.neonarena.game.loop.GameLoop
 import com.stefan.neonarena.game.state.ArenaState
 import com.stefan.neonarena.ui.arena.Arena
-import com.stefan.neonarena.ui.arena.PregameDialog
+import com.stefan.neonarena.ui.kickoff.KickoffScreen
+import com.stefan.neonarena.ui.kickoff.PlaybookScreen
+
+private enum class GameScreen { Kickoff, Playbook, Drive }
 
 /**
  * Connects input, frame timing, and arena state for the runner and chasing defenders.
@@ -27,7 +30,25 @@ import com.stefan.neonarena.ui.arena.PregameDialog
  */
 @Composable
 fun App(useKeyboardHints: Boolean = false) {
-    var hasStarted by rememberSaveable { mutableStateOf(false) }
+    var screen by rememberSaveable { mutableStateOf(GameScreen.Kickoff) }
+    val startDrive = { screen = GameScreen.Drive }
+    // The arena and its frame clock enter composition together when a drive starts.
+    when (screen) {
+        GameScreen.Kickoff -> KickoffScreen(
+            onPlay = startDrive,
+            onPlaybook = { screen = GameScreen.Playbook },
+        )
+        GameScreen.Playbook -> PlaybookScreen(
+            useKeyboardHints = useKeyboardHints,
+            onTitle = { screen = GameScreen.Kickoff },
+            onStart = startDrive,
+        )
+        GameScreen.Drive -> Drive()
+    }
+}
+
+@Composable
+private fun Drive() {
     val playerRadius = with(LocalDensity.current) { 18.dp.toPx() }
     val runningSpeed = with(LocalDensity.current) { 240.dp.toPx() }
     val scrollSpeed = with(LocalDensity.current) { 32.dp.toPx() }
@@ -37,8 +58,7 @@ fun App(useKeyboardHints: Boolean = false) {
     val touchDeadZone = with(LocalDensity.current) { 8.dp.toPx() }
     val touchState = remember(touchDeadZone) { TouchState(touchDeadZone) }
 
-    // The field can be measured and drawn while the playbook is open.
-    val playing = hasStarted && arenaState.isRunning
+    val playing = arenaState.isRunning
     GameLoop(running = playing) { elapsedSeconds ->
         val direction = if (touchState.isDragging) touchState.direction() else keyboardState.direction()
         arenaState.update(direction, runningSpeed, defenderSpeed, elapsedSeconds, scrollSpeed)
@@ -63,9 +83,5 @@ fun App(useKeyboardHints: Boolean = false) {
             onArenaSizeChanged = arenaState::resize,
             onTap = { position, _ -> arenaState.movePlayerTo(arenaState.camera.screenToWorld(position)) },
         )
-    }
-
-    if (!hasStarted) {
-        PregameDialog(useKeyboardHints, onStart = { hasStarted = true })
     }
 }

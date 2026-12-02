@@ -7,12 +7,16 @@ players, and how Canvas turns their positions into a screen.
 
 ## Gameplay preview
 
-![Gameplay with a growing group of BCU defenders and a live yardage display](docs/media/defender-spawning.gif)
+<p>
+  <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
+  <img src="docs/media/kickoff-playbook.png" width="225" alt="Full-screen playbook showing how to dodge BCU defenders">
+  <img src="docs/media/kickoff-drive.png" width="225" alt="FAMU runner weaving through defenders with yards and defender count on the scoreboard">
+</p>
 
-[Watch or download the 30-second MP4](docs/media/defender-spawning.mp4).
-The clip captures the shared desktop renderer with scripted steering at the
-current gameplay speeds. It starts with one defender and reaches eight during
-the run. The animated preview plays at 5 fps. The MP4 plays at 30 fps at 960 × 640.
+- [Watch the kickoff and playbook (12 sec, MP4)](docs/media/kickoff-walkthrough.mp4?raw=true) covers the stadium reveal and all three playbook pages.
+- [Watch a drive (17 sec, MP4)](docs/media/bcu-defender-drive.mp4?raw=true) follows a run from one defender to six, ending in a tackle.
+
+Both clips use scripted steering and navigation in the shared Compose renderer at 480 × 800.
 
 ## Start here
 
@@ -30,9 +34,22 @@ numbers follow the branch order in the table.
 4. Try a lesson's experiment. Predict the result, change one value, then run
    again and compare what you see with your prediction.
 
-The opening playbook introduces the runner, defenders, and goal line. Choose
-Start drive on the last card, or Skip intro to play immediately. Try again
-starts a fresh drive without replaying the cards.
+The title screen opens in the stadium tunnel. Choose Play to start the drive
+or How to play for three full-screen lessons on steering, defenders, and scoring.
+Try again starts a fresh drive from the result screen.
+
+The [stadium tunnel artwork](shared/src/commonMain/composeResources/drawable/stadium_tunnel.jpg)
+ships as a shared Compose resource. The title screen animates its scale on a
+graphics layer while the buttons stay in place.
+
+<details>
+<summary>Stadium artwork prompt</summary>
+
+Generated with the built-in ImageGen tool.
+
+> Use case: stylized-concept. Asset type: full-bleed mobile and desktop arcade football game opening artwork. A dramatic, near-photoreal sports key art image looking out from a dark stadium tunnel into a packed American college football stadium at night, inspired by an Orlando rivalry game. One ball carrier from behind in an unbranded orange jersey and a dark green helmet with a cream stripe, holding an American football at their side. The athlete fills the center top and middle, floodlights on both sides, orange and emerald stadium atmosphere, visible turf and moody mist. Deep forest shadows, cream floodlights, authentic realistic equipment, editorial film grain, powerful chiaroscuro, crisp enough for game key art. Portrait 4:5 or 2:3 composition with the subject centered, keep the main helmet and shoulders inside the middle sixty percent both ways so a landscape crop still reads. Bottom quarter dark enough for a black gradient and separate UI title. No text, numbers, letters, logo, watermark, UI or readable signage.
+
+</details>
 
 Use WASD or arrow keys on desktop. On touchscreens, drag away from the point
 where your finger first touched the field and hold to keep moving. Return to
@@ -40,9 +57,9 @@ that point to stop, or release your finger. A mouse drag works too. A tap jumps
 the runner to that spot as a coordinate-learning shortcut. Choose Try again
 after a tackle or touchdown.
 
-This checkpoint is `bayne/defender-spawning`. It adds a defender every
-10 yards. The lesson sections below describe their own checkpoints. For example, the
-tap lesson has circles and the latest checkpoint has football uniforms.
+The previews show the `bayne/kickoff-intro` checkpoint. Each lesson below
+describes its own branch, from the circles in the tap lesson to the football
+uniforms used in later checkpoints.
 
 The source code is available under the [MIT license](LICENSE).
 

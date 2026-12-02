@@ -51,10 +51,11 @@ class FieldRenderingTest {
             for (child in children) yieldAll(child.descendants())
         }
 
-        val button = semanticsOwners.flatMap { it.rootSemanticsNode.descendants().toList() }.single {
+        val button = semanticsOwners.flatMap { it.rootSemanticsNode.descendants().toList() }.singleOrNull {
             it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
                 it.config.getOrNull(SemanticsActions.OnClick) != null
         }
+        assertTrue(button != null, "Expected the $label button on the current screen")
         assertTrue(button.config[SemanticsActions.OnClick].action?.invoke() == true)
     }
 
@@ -64,9 +65,9 @@ class FieldRenderingTest {
         try {
             var frame = 0
             fun renderFrame() = scene.render(frame++ * 16_666_667L)
-            repeat(30) { renderFrame().close() }
-            renderFrame().use { save(it, "landscape-playbook.png") }
-            scene.pressButton("Skip intro")
+            repeat(90) { renderFrame().close() }
+            renderFrame().use { save(it, "landscape-kickoff.png") }
+            scene.pressButton("Play")
             repeat(18) { renderFrame().close() }
             val before = renderFrame()
             val firstLine = firstYardLine(before)
@@ -87,7 +88,12 @@ class FieldRenderingTest {
         try {
             var frame = 0
             fun renderFrame() = scene.render(frame++ * 16_666_667L)
-            repeat(30) { renderFrame().close() }
+            repeat(90) { renderFrame().close() }
+            renderFrame().use { save(it, "portrait-kickoff.png") }
+            for (button in listOf("How to play", "Title screen", "How to play")) {
+                scene.pressButton(button)
+                repeat(4) { renderFrame().close() }
+            }
             renderFrame().use { intro ->
                 save(intro, "portrait-playbook.png")
                 repeat(90) { renderFrame().close() }
@@ -97,7 +103,7 @@ class FieldRenderingTest {
             }
             for (button in listOf("Next", "Back", "Next", "Next", "Start drive")) {
                 scene.pressButton(button)
-                renderFrame().close()
+                repeat(4) { renderFrame().close() }
             }
             repeat(18) { renderFrame().close() }
             renderFrame().use { before ->

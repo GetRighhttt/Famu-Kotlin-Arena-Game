@@ -1,29 +1,26 @@
-package com.stefan.neonarena.ui.arena
+package com.stefan.neonarena.ui.kickoff
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -31,8 +28,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.stefan.neonarena.game.model.Player
 import com.stefan.neonarena.game.rendering.drawDefender
 import com.stefan.neonarena.game.rendering.drawPlayer
@@ -45,70 +40,62 @@ private enum class PlaybookPage(val title: String) {
 }
 
 /**
- * Shows one playbook page at a time over the stationary field. Only Skip intro
- * and Start drive release the game clock. The page survives an activity recreation.
+ * Takes over the screen while the player reads the controls. Back returns to
+ * the previous lesson or the title, and Start drive opens the arena.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun PregameDialog(useKeyboardHints: Boolean, onStart: () -> Unit) {
+internal fun PlaybookScreen(useKeyboardHints: Boolean, onTitle: () -> Unit, onStart: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     val pages = PlaybookPage.entries
     val page = pages[index]
-    Dialog(
-        onDismissRequest = { if (index > 0) index-- },
-        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false),
+    val goBack: () -> Unit = { if (index > 0) index-- else onTitle() }
+    BackHandler(onBack = goBack)
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(GameColors.background).safeDrawingPadding(),
     ) {
-        BoxWithConstraints(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val landscape = maxWidth > maxHeight && maxWidth >= 520.dp
-            val cardWidth = if (landscape) 740.dp else 460.dp
-            val diagramHeight = minOf(210.dp, maxHeight * 0.27f)
-            val cardHeight = if (landscape) 376.dp else 552.dp
-            Column(
-                Modifier.widthIn(max = cardWidth).fillMaxWidth().height(minOf(maxHeight, cardHeight))
-                    .clip(RoundedCornerShape(24.dp)).background(GameColors.cream),
+        val landscape = maxWidth > maxHeight && maxWidth >= 520.dp
+        val diagramHeight = maxHeight * 0.47f
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.fillMaxWidth().background(GameColors.background).padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicText(
-                        "PLAYBOOK   ${index + 1} / ${pages.size}",
-                        modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(),
-                        style = TextStyle(color = GameColors.cream, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                    )
-                    if (page != PlaybookPage.Goal) PlaybookButton("Skip intro", onStart)
+                BasicText(
+                    "PLAYBOOK   ${index + 1} / ${pages.size}",
+                    style = TextStyle(color = GameColors.cream, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                )
+                KickoffButton("Skip intro", onStart, primary = false)
+            }
+            Row(Modifier.fillMaxWidth().height(4.dp).background(GameColors.rail)) {
+                repeat(pages.size) { step ->
+                    Spacer(Modifier.weight(1f).fillMaxHeight().background(
+                        if (step <= index) GameColors.famuOrange else GameColors.rail,
+                    ))
+                    if (step < pages.lastIndex) Spacer(Modifier.width(3.dp).fillMaxHeight().background(GameColors.background))
                 }
-                Row(Modifier.fillMaxWidth().height(4.dp).background(GameColors.rail)) {
-                    repeat(pages.size) { step ->
-                        Spacer(Modifier.weight(1f).fillMaxHeight().background(
-                            if (step <= index) GameColors.famuOrange else GameColors.rail,
-                        ))
-                        if (step < pages.lastIndex) Spacer(Modifier.width(2.dp))
-                    }
+            }
+            if (landscape) {
+                Row(Modifier.fillMaxWidth().weight(1f)) {
+                    PlayDiagram(page, Modifier.weight(1.3f).fillMaxHeight())
+                    PageInstructions(page, useKeyboardHints, Modifier.weight(1f).fillMaxHeight())
                 }
-                if (landscape) {
-                    Row(Modifier.fillMaxWidth().weight(1f)) {
-                        PlayDiagram(page, Modifier.weight(0.9f).fillMaxHeight())
-                        PageInstructions(page, useKeyboardHints, Modifier.weight(1f).fillMaxHeight())
-                    }
-                } else {
-                    PlayDiagram(page, Modifier.fillMaxWidth().height(diagramHeight))
-                    PageInstructions(page, useKeyboardHints, Modifier.fillMaxWidth().weight(1f))
-                }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (index > 0) {
-                        PlaybookButton("Back", { index-- }, Modifier.background(GameColors.rail, RoundedCornerShape(14.dp)))
-                    }
-                    PlaybookButton(
-                        if (page == PlaybookPage.Goal) "Start drive" else "Next",
-                        { if (page == PlaybookPage.Goal) onStart() else index++ },
-                        Modifier.weight(1f).background(GameColors.famuOrange, RoundedCornerShape(14.dp)),
-                        ink = GameColors.background,
-                    )
-                }
+            } else {
+                PlayDiagram(page, Modifier.fillMaxWidth().height(diagramHeight))
+                PageInstructions(page, useKeyboardHints, Modifier.fillMaxWidth().weight(1f))
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                KickoffButton(if (index == 0) "Title screen" else "Back", goBack, primary = false)
+                KickoffButton(
+                    if (page == PlaybookPage.Goal) "Start drive" else "Next",
+                    { if (page == PlaybookPage.Goal) onStart() else index++ },
+                    Modifier.weight(1f),
+                )
             }
         }
     }
@@ -127,27 +114,16 @@ private fun PageInstructions(page: PlaybookPage, useKeyboardHints: Boolean, modi
     }
     key(page) {
         Column(
-            modifier.verticalScroll(rememberScrollState()).padding(20.dp)
+            modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText(
                 page.title, modifier = Modifier.semantics { heading() },
-                style = TextStyle(color = GameColors.background, fontSize = 32.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
+                style = TextStyle(color = GameColors.cream, fontSize = 32.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
             )
-            BasicText(instruction, style = TextStyle(color = GameColors.background, fontSize = 18.sp, lineHeight = 25.sp))
+            BasicText(instruction, style = TextStyle(color = GameColors.fieldLine, fontSize = 18.sp, lineHeight = 25.sp))
         }
-    }
-}
-
-@Composable
-private fun PlaybookButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, ink: Color = GameColors.cream) {
-    Box(
-        modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(label, style = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold))
     }
 }
 
@@ -198,7 +174,7 @@ private fun PlayDiagram(page: PlaybookPage, modifier: Modifier) {
         val tip = 7.dp.toPx()
         drawLine(GameColors.cream, finish, finish + Offset(-tip, tip), 3.dp.toPx(), StrokeCap.Round)
         drawLine(GameColors.cream, finish, finish + Offset(tip, tip), 3.dp.toPx(), StrokeCap.Round)
-        val radius = minOf(28.dp.toPx(), size.minDimension * 0.18f)
+        val radius = minOf(48.dp.toPx(), size.minDimension * 0.16f)
         drawCircle(GameColors.famuOrange, radius * 1.13f, start, style = Stroke(width = 2.dp.toPx()))
         drawPlayer(Player(start, radius))
         if (page == PlaybookPage.Defense) {
