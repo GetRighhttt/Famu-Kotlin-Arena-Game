@@ -14,11 +14,11 @@ plugins {
 }
 
 android {
-    namespace = "com.stefan.neonarena"
+    namespace = "com.stefan.floridaclassic"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.stefan.neonarena"
+        applicationId = "com.stefan.floridaclassic"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

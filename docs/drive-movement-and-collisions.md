@@ -18,7 +18,7 @@ That value describes the gesture. The game uses it to choose a direction and
 a starting speed. A fast fling needs at least 420 dp per second, with finger
 motion in the last 50 ms. From that threshold up to 1,200 dp per second, the
 runner's starting speed rises from 0.8 to 1.6 times normal running speed.
-Momentum fades to zero over 280 ms, which gives about 29 to 58 dp of travel on
+Momentum fades to zero over 440 ms, which gives about 46 to 92 dp of travel on
 a clear field at the current 260 dp per second running speed. A slow release
 outside the dead zone coasts about 6 dp over 160 ms. Touch the field again
 or start keyboard steering to cancel the remaining motion.
@@ -32,7 +32,7 @@ covers 10 pixels. Splitting that interval at 250 pixels per second gives
 5.5 pixels, then 4.5 pixels.
 
 Start with the gesture and release handling, then follow the resulting steering
-input into the game loop. [TouchInput.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchInput.kt) · [TouchState.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt) · [App.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt)
+input into the game loop. [TouchInput.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchInput.kt) · [TouchState.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchState.kt) · [App.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/App.kt)
 
 ## Move travel and recovery
 
@@ -57,7 +57,7 @@ distance. It moves 63 dp in the first 105 ms and 21 dp in the next 105 ms. The s
 Each move runs through windup, strike, and recovery. When recovery ends,
 the runner can repeat that move or start another one right away. The game loop
 supplies elapsed time, and the ViewModel sends the move’s progress to the
-screen so the pose and button state follow the engine. [RunnerMove.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/RunnerMove.kt) · [RunnerMoves.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/RunnerMoves.kt) · [ArenaViewModel.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaViewModel.kt)
+screen so the pose and button state follow the engine. [RunnerMove.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/model/RunnerMove.kt) · [RunnerMoves.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/RunnerMoves.kt) · [ArenaViewModel.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/ArenaViewModel.kt)
 
 ## When two players touch
 
@@ -70,7 +70,7 @@ dx² + dy² ≤ (runner radius + defender radius)²
 
 Two circles with radii of 18 pixels touch when their centers are 36 pixels
 apart. Comparing squared values saves a square root for this yes-or-no
-check. [PlayerCollision.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerCollision.kt)
+check. [PlayerCollision.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/physics/PlayerCollision.kt)
 
 A fast move can pass a defender entirely between two updates. At the start of
 the update the defender might be 60 pixels ahead and at the end they might
@@ -85,13 +85,13 @@ The test asks when the relative line segment first comes within the sum of
 both radii. In the 60-to-minus-60 example, first contact occurs when the gap
 reaches 36 pixels, 24 pixels into a 120-pixel change. That's 20% of the way
 through the step. The engine can compare fractions to decide which defender
-was reached first. [SweptContact.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/SweptContact.kt)
+was reached first. [SweptContact.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/physics/SweptContact.kt)
 
 ## How knockback reaches the next defender
 
-During a move’s strike window, side contact can push a defender. Juke gives
-one defender a 2-yard bump. Spin gives the first defender a 3-yard push that
-can transfer to a second defender for up to 1.5 yards.
+During the strike window, Juke gives one defender a 2-yard base push on side
+contact. Spin gives the first defender a 3-yard base push away from the runner,
+including on a head-on hit. Spin can pass some of that push to a second defender.
 
 ```text
 runner → defender 1 → defender 2
@@ -106,7 +106,10 @@ assigned push distance. A glancing collision transfers less. That fraction
 is a game tuning value. Each defender can be pushed once per chain.
 
 The first defender slides for 320 ms. Defenders reached by a transfer slide
-for 260 ms. The slide moves farther near impact and slows near the end. Each
+for 260 ms. A direct hit adds 600 dp/s at the start of the slide, about 10 dp per
+frame at 60 Hz. The extra speed eases to zero, adding 96 dp over the glide on an
+open field. The engine uses elapsed time so the same hit travels the same
+distance at different refresh rates. Each
 defender then stumbles in place for 55 ms before returning to the chase. The
 runner can get past a defender who is sliding or stumbling. Other defenders
 can still tackle the runner.
@@ -121,17 +124,16 @@ instant resolve the transfer first.
 The camera defines how many world pixels fit between the goal lines. To
 convert yards into world distance, multiply the yards by
 `FieldCamera.playingHeight / 100`. On a field with 1,400 playing pixels,
-three yards is 42 pixels and 1.5 yards is 21 pixels. These are distance budgets.
+three yards is 42 pixels before the speed boost. These are distance budgets.
 An angled hit can transfer less, and a field boundary limits how far players
-can slide. [DefenderKnockbacks.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/DefenderKnockbacks.kt) · [ArenaState.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt) · [FieldCamera.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt)
+can slide. [DefenderKnockbacks.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/DefenderKnockbacks.kt) · [ArenaState.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/ArenaState.kt) · [FieldCamera.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/FieldCamera.kt)
 
 ## From engine state to the screen
 
-The arena exposes each affected defender’s progress through the glide. The
-ViewModel puts that progress in screen state. The Canvas flashes at impact
-and eases the defender’s pose back to normal as the glide slows. The tackle and knockback rules still use the circles and positions in
-the engine. An animation can exaggerate a lean or turn while the next collision
-uses the engine's current positions. [ArenaUiState.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaUiState.kt) · [Arena.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/Arena.kt)
+The ViewModel passes each defender’s glide progress and spin direction to the
+Canvas. The Canvas flashes at impact, turns the defender if Spin hit them, and
+returns them to their normal pose as the glide ends. Collision checks use the
+engine’s current positions and radii throughout the animation. [ArenaUiState.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/ArenaUiState.kt) · [Arena.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/Arena.kt)
 
 ## Try it
 

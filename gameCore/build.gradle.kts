@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.stefan.neonarena.game"
+        namespace = "com.stefan.floridaclassic.game"
         compileSdk = 36
         minSdk = 26
         compilerOptions {

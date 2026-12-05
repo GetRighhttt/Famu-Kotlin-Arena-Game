@@ -37,6 +37,6 @@ kotlin {
 
 compose.desktop {
     application {
-        mainClass = "com.stefan.neonarena.MainKt"
+        mainClass = "com.stefan.floridaclassic.MainKt"
     }
 }
