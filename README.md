@@ -1,15 +1,10 @@
 # Kotlin football game lab
 
-Learn Kotlin and Compose Multiplatform by building a small football game for
-Android, desktop, and iOS. Steer a FAMU runner past BCU defenders toward the
-Rattlers end zone. Each lesson adds a working piece of the game and explains
-how input, state, time, and Canvas drawing fit together.
+A small FAMU vs. BCU football game built with Kotlin and Compose Multiplatform for Android, desktop, and iOS. Steer a FAMU runner past chasing defenders toward the Rattlers end zone.
 
-The current game and full learning guide are on
-[`develop`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/develop).
-`master` contains the original drawing and tap experiments.
+I built the game in runnable lessons to work through steering, frame timing, movement, collisions, and Canvas drawing. It remains a learning project, with the earlier experiments available as branch checkpoints.
 
-## Gameplay preview
+## Screenshots and demos
 
 <p>
   <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
@@ -24,51 +19,57 @@ Both clips use scripted steering and navigation in the shared Compose renderer a
 
 The previews show the [kickoff checkpoint](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/kickoff-intro).
 
-## Start here
+## Features
 
-Read the [learning guide](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/blob/develop/README.md#start-here)
-for prerequisites, exercises, and an explanation of how one frame moves from
-input to the rendered screen. Some Kotlin basics help, including functions,
-data classes, nullable values, and lambdas.
+- Steer with WASD or arrow keys, a mouse drag, or a touch drag. Tapping moves the runner directly as a coordinate-learning shortcut.
+- Run up a scrolling field while BCU defenders chase. Another defender joins at each 10-yard milestone.
+- Track yards to goal and the active defender count. A tackle or touchdown ends the run; Try again resets it.
+- The `bayne/kickoff-intro` checkpoint adds the Florida Classic title screen and a three-page playbook shown above.
 
-To run the current game, clone the repository and select `develop`.
+## Architecture and technology
+
+The game shares Kotlin rules and Compose Canvas rendering across platforms. `ArenaState` owns the runner, defenders, camera, and run outcome. Input code turns held keys or drag displacement into a direction. A coroutine waits for Compose frame timestamps, computes elapsed seconds, and passes them to movement and pursuit calculations. Long frame gaps are capped to limit movement jumps.
+
+```mermaid
+flowchart LR
+    input["Held keys or drag"] --> direction["Direction"]
+    direction --> update["ArenaState.update"]
+    time["Elapsed seconds"] --> update
+    update --> state["Player and camera state"]
+    state --> drawing["Canvas drawing"]
+```
+
+| Module | Responsibility |
+| --- | --- |
+| `shared/` | Game state, input, physics, frame loop, and Compose rendering |
+| `androidApp/` | Android launcher |
+| `desktopApp/` | JVM desktop window and rendering tests on gameplay branches |
+| `iosApp/` | SwiftUI launcher hosting the shared Compose screen |
+
+## Run locally
+
+Use the included Gradle wrapper and JDK 21. The first build needs internet access for dependencies. Android uses SDK 36 and supports API 26 and later. iOS requires macOS and Xcode; use an Apple Silicon simulator or configure your signing team for a physical device.
+
+The branches serve different purposes:
+
+- `master` contains the original drawing and tap experiments, plus the repository landing page.
+- `develop` contains the gameplay learning sequence and full guide.
+- `bayne/kickoff-intro` contains the title screen, playbook, and gameplay shown in the previews above.
+
+To run the previewed version:
 
 ```sh
 git clone https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game.git
 cd Famu-Kotlin-Arena-Game
-git switch develop
+git switch bayne/kickoff-intro
 ./gradlew :desktopApp:run
 ```
 
-The project has been built with JDK 21. Use the included Gradle wrapper.
-The first build needs internet access to download dependencies.
+For Android, open the project in Android Studio with Kotlin Multiplatform support and run `androidApp`, or build with `./gradlew :androidApp:assembleDebug`. For iOS, open `iosApp/NeonArena.xcodeproj` and run the `NeonArena` scheme.
 
-For Android, open the project in Android Studio with the Kotlin Multiplatform
-plugin and run `androidApp` on a connected device or emulator. The project uses
-Android SDK 36 and supports devices on API 26 or later. Build an APK with
-`./gradlew :androidApp:assembleDebug`.
+To follow the lessons instead, switch to `develop` and start with the [learning guide](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/blob/develop/README.md#start-here). The guide also covers [setup and troubleshooting](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/blob/develop/README.md#run) and [one frame through the game](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/blob/develop/README.md#follow-one-frame).
 
-For iOS, use macOS and Xcode. Open `iosApp/NeonArena.xcodeproj`, select the
-`NeonArena` scheme and an Apple Silicon simulator, then run. Physical devices
-need your signing team configured in Xcode.
-
-See the [setup and troubleshooting instructions](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/blob/develop/README.md#run)
-for SDK paths and test commands.
-
-## Play the game
-
-Use WASD or arrow keys on desktop. On a touchscreen, drag away from the initial
-finger-down position and hold to steer. Return to that position to stop steering,
-or release your finger. Mouse dragging works too. Tapping jumps the runner to
-the tapped spot as a coordinate-learning shortcut.
-
-On the kickoff checkpoint, choose Play to start a drive or How to play to see
-the controls and scoring rules. The field scrolls toward the Rattlers end zone.
-Another BCU defender joins every 10 yards you reach. The scoreboard shows
-yards to goal and active defenders. A tackle or touchdown ends the run. Select
-Try again to restart.
-
-## Follow the lessons
+## Learning checkpoints
 
 Each branch below is a runnable checkpoint. Open its link to browse the code,
 or use `git switch` with its branch name after saving your local experiments.
@@ -96,29 +97,14 @@ Try each lesson's experiment by predicting the result, changing one value, and
 running again. The [merged lesson stack](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/stack/5)
 records the later changes in order.
 
-The current game follows this path on each frame. Read the
-[frame walkthrough](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/blob/develop/README.md#follow-one-frame)
-for a worked example of the movement calculation.
+## Verification
 
-```mermaid
-flowchart LR
-    input["Held keys or drag"] --> direction["Direction"]
-    direction --> update["ArenaState.update"]
-    time["Elapsed seconds"] --> update
-    update --> state["Player and camera state"]
-    state --> drawing["Canvas drawing"]
-```
-
-## Check your changes
-
-On `develop`, run the shared rule tests and desktop rendering tests.
+On `develop` or `bayne/kickoff-intro`, run:
 
 ```sh
 ./gradlew :shared:jvmTest :desktopApp:jvmTest
 ```
 
-The tests cover movement, input, boundaries, collisions, camera progress, and
-rendered frames. Desktop rendering tests save previews under
-`desktopApp/build/reports/field-camera/`.
+The tests cover movement, input, boundaries, collisions, camera progress, and rendered frames. Desktop rendering tests save previews under `desktopApp/build/reports/field-camera/`. These test tasks belong to the gameplay branches, rather than the original `master` experiments.
 
 The source code is available under the [MIT license](LICENSE).
