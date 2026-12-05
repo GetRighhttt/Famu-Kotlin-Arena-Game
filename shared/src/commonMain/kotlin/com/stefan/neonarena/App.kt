@@ -1,75 +1,101 @@
 package com.stefan.neonarena
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.stefan.neonarena.game.input.KeyboardState
+import com.stefan.neonarena.game.input.TouchState
+import com.stefan.neonarena.game.input.keyboardControls
+import com.stefan.neonarena.game.loop.GameLoop
+import com.stefan.neonarena.ui.arena.ArenaViewModel
+import com.stefan.neonarena.ui.arena.RunnerMoveUi
+import com.stefan.neonarena.ui.arena.Arena
+import com.stefan.neonarena.ui.kickoff.KickoffScreen
+import com.stefan.neonarena.ui.kickoff.PlaybookScreen
+
+private enum class GameScreen { Kickoff, Playbook, Drive }
+
+/**
+ * Connects input, frame timing, and arena state for the runner and chasing defenders.
+ * Screen-specific dp values become pixels here before entering game calculations.
+ *
+ * @author Stefan Bayne
+ * @since 2026-11-27
+ */
+@Composable
+fun App(useKeyboardHints: Boolean = false) {
+    var screen by rememberSaveable { mutableStateOf(GameScreen.Kickoff) }
+    val startDrive = { screen = GameScreen.Drive }
+    // The arena and its frame clock enter composition together when a drive starts.
+    when (screen) {
+        GameScreen.Kickoff -> KickoffScreen(
+            onPlay = startDrive,
+            onPlaybook = { screen = GameScreen.Playbook },
+        )
+        GameScreen.Playbook -> PlaybookScreen(
+            useKeyboardHints = useKeyboardHints,
+            onTitle = { screen = GameScreen.Kickoff },
+            onStart = startDrive,
+        )
+        GameScreen.Drive -> Drive()
+    }
+}
 
 @Composable
-fun App() {
-    var tappedPosition by remember { mutableStateOf<Offset?>(null) }
-    var tappedPosition2 by remember { mutableStateOf<Offset?>(null) }
+private fun Drive() {
+    val playerRadius = with(LocalDensity.current) { 18.dp.toPx() }
+    val pixelsPerDp = LocalDensity.current.density
+    val runningSpeed = with(LocalDensity.current) { 240.dp.toPx() }
+    val scrollSpeed = with(LocalDensity.current) { 32.dp.toPx() }
+    val defenderSpeed = with(LocalDensity.current) { 140.dp.toPx() }
+    val viewModel = remember(playerRadius, runningSpeed, defenderSpeed, scrollSpeed) {
+        ArenaViewModel(playerRadius, runningSpeed, defenderSpeed, scrollSpeed)
+    }
+    val keyboardState = remember { KeyboardState() }
+    val touchDeadZone = with(LocalDensity.current) { 8.dp.toPx() }
+    val touchState = remember(touchDeadZone, pixelsPerDp) { TouchState(touchDeadZone, pixelsPerDp) }
+    val activateMove: (RunnerMoveUi) -> Unit = { move ->
+        val heading = if (touchState.isDragging || !keyboardState.hasSteeringInput) {
+            touchState.direction()
+        } else keyboardState.direction()
+        viewModel.activateMove(move, heading)
+    }
 
-    Canvas(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF090D19))
-            .safeDrawingPadding()
-            .padding(24.dp)
-            .border(1.dp, Color(0xFF27665F))
-            .clipToBounds()
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { position ->
-                        tappedPosition = position
-                    },
-                    onDoubleTap = { position ->
-                        tappedPosition2 = position
-                    },
-                )
+    val state = viewModel.uiState
+    val playing = state.isRunning
+    GameLoop(running = playing) { elapsedSeconds ->
+        val direction = when {
+            touchState.isDragging -> touchState.direction()
+            keyboardState.hasSteeringInput -> {
+                touchState.cancelFling()
+                keyboardState.direction()
             }
-            .semantics {
-                contentDescription = "Arena with two cyan players. Tap to position the first player."
+            else -> touchState.steeringForFrame(elapsedSeconds)
+        }
+        viewModel.tick(direction, elapsedSeconds)
+    }
+
+    // Recreate measurement callbacks if display density creates a new arena state.
+    key(viewModel) {
+        Arena(
+            state = state,
+            touchState = touchState,
+            modifier = if (playing) Modifier.keyboardControls(keyboardState, activateMove) else Modifier,
+            onRestart = {
+                keyboardState.clear()
+                touchState.clear()
+                viewModel.restart()
             },
-    ) {
-        drawRect(color = Color(0xFF101B2A))
-
-        val playerPosition = tappedPosition ?: Offset(
-            x = size.width / 20f,
-            y = size.height / 2f,
-        )
-        val player2Position = tappedPosition2 ?: Offset(
-            x = size.width - size.width / 2f,
-            y = size.height / 2f,
-        )
-        val playerRadius = 18.dp.toPx()
-
-        drawCircle(
-            color = Color(0xFF66FFE3),
-            radius = playerRadius,
-            center = playerPosition,
-        )
-
-        drawCircle(
-            color = Color(0xFF66FFE3),
-            radius = playerRadius,
-            center = player2Position,
+            onMove = activateMove,
+            onArenaSizeChanged = viewModel::resize,
+            onTap = { position, _ -> viewModel.tap(position) },
         )
     }
 }
