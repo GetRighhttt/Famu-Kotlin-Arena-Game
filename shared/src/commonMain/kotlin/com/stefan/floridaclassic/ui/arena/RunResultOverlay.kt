@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
@@ -47,6 +49,7 @@ fun RunResultOverlay(
     val advance = if (scored) onNextDifficulty else null
     Column(
         modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
             .background(GameColors.cream).verticalScroll(rememberScrollState()),
     ) {
         BasicText(
@@ -67,7 +70,8 @@ fun RunResultOverlay(
                 style = TextStyle(color = GameColors.background, fontSize = 16.sp),
             )
             Box(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).background(teamColor)
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    .clip(RoundedCornerShape(14.dp)).background(teamColor)
                     .clickable(role = Role.Button, onClick = advance ?: onRestart).heightIn(min = 48.dp).padding(8.dp),
                 contentAlignment = Alignment.Center,
             ) {

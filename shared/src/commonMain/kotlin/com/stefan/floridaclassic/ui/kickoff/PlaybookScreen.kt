@@ -105,7 +105,7 @@ internal fun PlaybookScreen(
             ) {
                 KickoffButton(if (index == 0) backLabel else "Back", goBack, primary = false)
                 KickoffButton(
-                    if (page == PlaybookPage.Goal) "Continue" else "Next",
+                    if (page == PlaybookPage.Goal) "Choose difficulty" else "Next",
                     { if (page == PlaybookPage.Goal) onFinish() else index++ },
                     Modifier.weight(1f),
                 )

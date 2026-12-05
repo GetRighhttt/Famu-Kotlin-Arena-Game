@@ -54,13 +54,16 @@ class FieldRenderingTest {
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun ImageComposeScene.findButton(label: String): SemanticsNode {
+    private fun ImageComposeScene.nodes(): Sequence<SemanticsNode> {
         fun SemanticsNode.descendants(): Sequence<SemanticsNode> = sequence {
             yield(this@descendants)
             for (child in children) yieldAll(child.descendants())
         }
+        return semanticsOwners.asSequence().flatMap { it.rootSemanticsNode.descendants() }
+    }
 
-        val button = semanticsOwners.asSequence().flatMap { it.rootSemanticsNode.descendants() }.singleOrNull {
+    private fun ImageComposeScene.findButton(label: String): SemanticsNode {
+        val button = nodes().singleOrNull {
             val textMatches = it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true
             val descriptionMatches = it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
             (textMatches || descriptionMatches) && it.config.getOrNull(SemanticsActions.OnClick) != null
@@ -217,7 +220,7 @@ class FieldRenderingTest {
             assertTrue(startingDefenders.isNotEmpty() && chasingDefenders.isNotEmpty())
             assertTrue(chasingDefenders.map { it.second }.average() > startingDefenders.map { it.second }.average() + 15)
             renderFrame().use { save(it, "portrait-playbook-chase.png") }
-            for (button in listOf("Back", "Next", "Next", "Continue")) {
+            for (button in listOf("Back", "Next", "Next", "Choose difficulty")) {
                 scene.pressButton(button)
                 repeat(4) { renderFrame().close() }
             }
@@ -228,14 +231,17 @@ class FieldRenderingTest {
                 renderFrame().use { pulsing ->
                     Bitmap.makeFromImage(home).use { first ->
                         Bitmap.makeFromImage(pulsing).use { second ->
-                            assertTrue((140..290).any { y -> (105..255).any { x -> first.getColor(x, y) != second.getColor(x, y) } })
-                            assertTrue((410..650).all { y -> (25..335).all { x -> first.getColor(x, y) == second.getColor(x, y) } })
+                            assertTrue((180..500).any { y -> (70..290).any { x -> first.getColor(x, y) != second.getColor(x, y) } })
+                            assertTrue((540..700).all { y -> (25..335).all { x -> first.getColor(x, y) == second.getColor(x, y) } })
                         }
                     }
                 }
             }
-            scene.pressButton("Hard")
-            renderFrame().close()
+            val hardChoice = scene.findButton("Hard").boundsInRoot
+            val column = Offset(hardChoice.center.x, hardChoice.bottom - 16f)
+            scene.sendPointerEvent(PointerEventType.Press, column, timeMillis = 1000, type = PointerType.Touch)
+            scene.sendPointerEvent(PointerEventType.Release, column, timeMillis = 1020, type = PointerType.Touch)
+            renderFrame().use { save(it, "portrait-drive-home-hard.png") }
             assertEquals(true, scene.findButton("Hard").config[SemanticsProperties.Selected])
             assertEquals(false, scene.findButton("Easy").config[SemanticsProperties.Selected])
             scene.pressButton("Start drive")
@@ -254,6 +260,47 @@ class FieldRenderingTest {
                 }
             }
         } finally { scene.close() }
+    }
+
+    @Test
+    fun eachDifficultyStartsTheSelectedDriveAndKeepsItOnRetry() {
+        for ((difficulty, defenders, defenderX) in listOf(
+            Triple("Easy", "1 DEFENDER", 180f),
+            Triple("Medium", "1 DEFENDER", 180f),
+            Triple("Hard", "2 DEFENDERS", 86f),
+        )) {
+            val scene = ImageComposeScene(width = 360, height = 720) { App() }
+            try {
+                var frame = 0
+                fun renderFrame() = scene.render(frame++ * 16_666_667L)
+                fun assertDrive() {
+                    val labels = scene.nodes().flatMap { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().asSequence()
+                    }.map { it.text }.toSet()
+                    assertTrue(difficulty in labels && defenders in labels)
+                }
+
+                repeat(6) { renderFrame().close() }
+                scene.pressButton("Play")
+                repeat(4) { renderFrame().close() }
+                scene.pressButton(difficulty)
+                repeat(4) { renderFrame().close() }
+                scene.pressButton("Start drive")
+                repeat(4) { renderFrame().close() }
+                assertDrive()
+
+                val defender = Offset(defenderX, 130f)
+                scene.sendPointerEvent(PointerEventType.Press, defender, timeMillis = 1000, type = PointerType.Touch)
+                scene.sendPointerEvent(PointerEventType.Release, defender, timeMillis = 1020, type = PointerType.Touch)
+                repeat(20) { renderFrame().close() }
+                if (difficulty == "Hard") renderFrame().use { save(it, "portrait-drive-result.png") }
+                scene.pressButton("Try again")
+                repeat(4) { renderFrame().close() }
+                assertDrive()
+            } finally {
+                scene.close()
+            }
+        }
     }
 
     @Test

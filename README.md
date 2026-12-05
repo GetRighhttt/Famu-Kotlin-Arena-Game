@@ -1,4 +1,4 @@
-# Kotlin football game lab
+# Florida Klassic
 
 Learn Kotlin Multiplatform and Compose by building a small football game for
 Android, desktop, and iOS. Steer the FAMU runner past BCU defenders toward the
@@ -8,15 +8,15 @@ players, and how Canvas turns their positions into a screen.
 ## Gameplay preview
 
 <p>
-  <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
-  <img src="docs/media/kickoff-playbook.png" width="225" alt="Full-screen playbook showing how to dodge BCU defenders">
+  <img src="docs/media/kickoff-title.png" width="225" alt="Florida Klassic title screen with Play and How to play">
+  <img src="docs/media/drive-home.png" width="225" alt="Florida Klassic home screen with Easy, Medium, and Hard difficulties">
   <img src="docs/media/spin-move.png" width="225" alt="FAMU runner using Spin above the three move controls, with hash marks at both sidelines">
 </p>
 
 - [Watch the kickoff and playbook (12 sec, MP4)](docs/media/kickoff-walkthrough.mp4?raw=true) covers the stadium reveal and all three playbook pages.
 - [Watch a drive (17 sec, MP4)](docs/media/bcu-defender-drive.mp4?raw=true) follows a run from one defender to six, ending in a tackle.
 
-The drive screenshot shows Spin active in the current build. Both videos
+The screenshots show the current title, difficulty picker, and Spin. Both videos
 were recorded at the kickoff checkpoint with scripted steering and navigation.
 
 ## Start here
@@ -36,8 +36,9 @@ numbers follow the branch order in the table.
    again and compare what you see with your prediction.
 
 The title screen opens in the stadium tunnel. Play opens the difficulty picker.
-How to play leads through three lessons on steering, defenders, and scoring,
-then opens the same picker. Easy is selected when you first arrive.
+How to play leads through three lessons on steering, defenders, and scoring.
+On the last page, tap **Choose difficulty** to open the same picker.
+Easy is selected when you first arrive.
 
 The [stadium tunnel artwork](shared/src/commonMain/composeResources/drawable/stadium_tunnel.jpg)
 ships as a shared Compose resource. A three-second pullback reveals the full
@@ -141,12 +142,11 @@ so Gradle's version matches the project. Android builds use SDK 36 with a
 minimum device API of 26. iOS builds require macOS and Xcode. The checked-in
 versions are in [the version catalog](gradle/libs.versions.toml).
 
-To try the defender-spawning lesson, clone and select its branch.
+To run the current game, clone the repository and stay on `master`.
 
 ```sh
 git clone https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game.git
 cd Famu-Kotlin-Arena-Game
-git switch bayne/defender-spawning
 ```
 
 Open this directory in Android Studio with the Kotlin Multiplatform plugin.

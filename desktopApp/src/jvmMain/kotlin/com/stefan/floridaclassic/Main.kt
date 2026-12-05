@@ -26,7 +26,7 @@ fun main() = application {
     }
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Florida Classic",
+        title = "Florida Klassic",
         icon = appIcon,
         state = rememberWindowState(width = 960.dp, height = 640.dp),
     ) {

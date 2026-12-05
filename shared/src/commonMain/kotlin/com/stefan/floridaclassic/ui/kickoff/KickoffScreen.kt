@@ -27,9 +27,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stefan.floridaclassic.resources.Res
@@ -95,7 +98,10 @@ internal fun KickoffScreen(onPlay: () -> Unit, onPlaybook: () -> Unit) {
                     style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Black, fontSize = 13.sp))
             }
             BasicText(
-                "FLORIDA\nCLASSIC",
+                buildAnnotatedString {
+                    append("FLORIDA\n")
+                    withStyle(SpanStyle(color = GameColors.famuOrange)) { append("KLASSIC") }
+                },
                 modifier = Modifier.semantics { heading() },
                 style = TextStyle(
                     color = GameColors.cream, fontSize = titleSize, lineHeight = titleSize * 0.81f,

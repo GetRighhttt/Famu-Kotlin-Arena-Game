@@ -41,7 +41,7 @@ internal fun MatchupStrip() {
             }
         }
         BasicText(
-            "Florida Classic", modifier = Modifier.weight(1f),
+            "Florida Klassic", modifier = Modifier.weight(1f),
             style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 21.sp),
         )
         TeamLabel("FAMU", GameColors.arenaSurface)
