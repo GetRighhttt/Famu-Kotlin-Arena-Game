@@ -1,6 +1,6 @@
 # Kotlin football game lab
 
-Learn Kotlin and Compose Multiplatform by building a small football game for
+Learn Kotlin Multiplatform and Compose by building a small football game for
 Android, desktop, and iOS. Steer the FAMU runner past BCU defenders toward the
 Rattlers end zone. The lessons follow how input changes state, how time moves
 players, and how Canvas turns their positions into a screen.
@@ -10,13 +10,14 @@ players, and how Canvas turns their positions into a screen.
 <p>
   <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
   <img src="docs/media/kickoff-playbook.png" width="225" alt="Full-screen playbook showing how to dodge BCU defenders">
-  <img src="docs/media/kickoff-drive.png" width="225" alt="FAMU runner weaving through defenders with yards and defender count on the scoreboard">
+  <img src="docs/media/truck-move.png" width="225" alt="FAMU runner using Truck above a diamond of move controls, with hash marks at both sidelines">
 </p>
 
 - [Watch the kickoff and playbook (12 sec, MP4)](docs/media/kickoff-walkthrough.mp4?raw=true) covers the stadium reveal and all three playbook pages.
 - [Watch a drive (17 sec, MP4)](docs/media/bcu-defender-drive.mp4?raw=true) follows a run from one defender to six, ending in a tackle.
 
-Both clips use scripted steering and navigation in the shared Compose renderer at 480 × 800.
+The drive screenshot shows Truck active in the current build. Both videos
+were recorded at the kickoff checkpoint with scripted steering and navigation.
 
 ## Start here
 
@@ -58,9 +59,8 @@ in that direction for a moment. Holding and dragging with the mouse also steers.
 A tap jumps the runner to that spot as a coordinate-learning shortcut. Choose
 Try again after a tackle or touchdown.
 
-The previews show the `bayne/kickoff-intro` checkpoint. Each lesson below
-describes its own branch, from the circles in the tap lesson to the football
-uniforms used in later checkpoints.
+Each lesson below describes its own checkpoint, from the circles in the tap
+lesson to the football uniforms used in later checkpoints.
 
 The source code is available under the [MIT license](LICENSE).
 
@@ -70,11 +70,10 @@ The field is three viewport heights long. A camera starts at the near end and
 advances toward the Rattlers end zone at 32.dp per second. The runner steers
 within the visible area at 240.dp per second while BCU defenders chase at
 140.dp per second. Start with one defender, then face another every 10 yards
-upfield, through the 90-yard milestone. The scoreboard below the field shows yards to the goal and the active
-defender count. Each orange segment on its meter covers ten yards. Retreating and crossing the same line again keeps that count
-steady.
-Yard numbers, goalposts, and RATTLERS! lettering use the same world coordinates
-as the field.
+upfield, through the 90-yard milestone. The scoreboard shows yards to goal and
+the number of active defenders. Each orange segment covers ten yards. Crossing
+a milestone again keeps the defender count steady. The yard numbers, sideline
+and midfield hash marks, goalposts, and end-zone lettering scroll with the field.
 
 The controls below the field activate Juke, Spin, or Truck. On desktop, press
 Q or E to juke left or right, Space to spin, and F to truck. Only one move can
@@ -214,11 +213,7 @@ contains the original experiments.
 | [`bayne/end-zone`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/end-zone) | [Camera scrolling, field markings, and touchdown](#lesson-12-scrolling-a-world-through-a-viewport) |
 | [`bayne/gameday-presentation`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/gameday-presentation) | [Stadium paint and a fixed yardage display](#lesson-13-painting-the-field-and-reading-the-drive) |
 | [`bayne/defender-spawning`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/defender-spawning) | [Defenders every 10 yards](#lesson-14-defenders-every-10-yards) |
-
-The current experiment is on `bayne/defender-spawning`, based on `develop`.
-It adds defenders at yard milestones. Possible future lessons include pausing
-on focus loss and feedback for tackles and touchdowns. Each would introduce one concept with
-an experiment and a runnable checkpoint.
+| [`bayne/kmp-game-core`](https://github.com/GetRighhttt/Famu-Kotlin-Arena-Game/tree/bayne/kmp-game-core) | [Shared Kotlin game rules, fling steering, and chained knockback](docs/drive-movement-and-collisions.md) |
 
 ## Follow one frame
 
