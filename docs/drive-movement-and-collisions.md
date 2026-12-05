@@ -32,16 +32,16 @@ covers 10 pixels. Splitting that interval at 250 pixels per second gives
 Start with the gesture and release handling, then follow the resulting steering
 input into the game loop. [TouchInput.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchInput.kt) · [TouchState.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt) · [App.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt)
 
-## Move travel, recovery, and cooldown
+## Move travel and recovery
 
 A move has a windup, a strike window, and recovery. These are the distances
 for a clear path with no extra sideways steering.
 
 | Move | Burst distance | Strike time | Burst direction |
 | --- | --- | --- | --- |
-| Juke | 80 dp | 160 ms | Left or right, based on the button pressed |
-| Spin | 64 dp | 180 ms | The current steering direction, or upfield if the runner is idle |
-| Truck | 96 dp | 200 ms | Upfield |
+| Juke | 100 dp | 180 ms | Left or right, based on the button pressed |
+| Spin | 84 dp | 210 ms | The current steering direction, or upfield if the runner is idle |
+| Truck | 120 dp | 240 ms | Upfield |
 
 The burst heading stays fixed. You can steer a little across it during the
 strike, then steer freely again during recovery. A boundary or a tackle can
@@ -50,19 +50,13 @@ shorten the move.
 The runner covers most of the distance up front and eases out near the end.
 The engine takes the difference between two positions on the travel curve to
 find the distance for each step. In a clear Truck, the midpoint of the strike
-is 75% of its distance. It moves 72 dp in the first 100 ms and 24 dp in the
-next 100 ms. The same curve works when the frame timing changes.
+is 75% of its distance. It moves 90 dp in the first 120 ms and 30 dp in the
+next 120 ms. The same curve works when the frame timing changes.
 
-The runner can be in only one move at a time, including its recovery. Each
-move also has a three-second cooldown starting when the activation is accepted.
-For example, starting Truck at 10 seconds makes Truck eligible again at
-13 seconds. Spin can start once Truck's recovery ends if Spin is ready.
-Juke Left and Juke Right use the same cooldown. An accepted move spends its
-cooldown even if the runner misses every defender.
-
-The game loop supplies elapsed time. The move clock runs during play and
-resets on Try again. The ViewModel passes progress and cooldowns to the
-screen so the animation and button countdowns follow the engine. [RunnerMove.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/RunnerMove.kt) · [RunnerMoves.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/RunnerMoves.kt) · [ArenaViewModel.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaViewModel.kt)
+Each move runs through windup, strike, and recovery. When recovery ends,
+the runner can repeat that move or start another one right away. The game loop
+supplies elapsed time, and the ViewModel sends the move’s progress to the
+screen so the pose and button state follow the engine. [RunnerMove.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/RunnerMove.kt) · [RunnerMoves.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/RunnerMoves.kt) · [ArenaViewModel.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaViewModel.kt)
 
 ## When two players touch
 
@@ -97,9 +91,9 @@ was reached first. [SweptContact.kt](../gameCore/src/commonMain/kotlin/com/stefa
 During a move's strike window, the angle of contact decides whether a hit
 qualifies for a push. Truck can push a defender in front. Spin and Juke use
 side contact. Each move gets one direct push from the runner. Truck can reach
-up to three defenders, with straight-on pushes of 4, 2, and 1 yard. Spin can
-reach two, with pushes of 2.5 and 1.25 yards. Juke gives its one defender a
-1.5-yard bump.
+up to three defenders, with straight-on pushes of 5, 2.5, and 1.25 yards. Spin can
+reach two, with pushes of 3 and 1.5 yards. Juke gives its one defender a
+2-yard bump.
 
 ```text
 runner → defender 1 → defender 2 → defender 3
@@ -129,7 +123,7 @@ instant resolve the transfer first.
 The camera defines how many world pixels fit between the goal lines. To
 convert yards into world distance, multiply the yards by
 `FieldCamera.playingHeight / 100`. On a field with 1,400 playing pixels,
-four yards is 56 pixels, two is 28, and one is 14. These are distance budgets.
+five yards is 70 pixels, 2.5 is 35, and 1.25 is 17.5. These are distance budgets.
 An angled hit can transfer less, and a field boundary limits how far players
 can slide. [DefenderKnockbacks.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/DefenderKnockbacks.kt) · [ArenaState.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt) · [FieldCamera.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt)
 

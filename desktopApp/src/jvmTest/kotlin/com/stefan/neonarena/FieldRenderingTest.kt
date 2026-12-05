@@ -74,7 +74,7 @@ class FieldRenderingTest {
     }
 
     @Test
-    fun tappingTruckShowsTheMoveAndItsCooldown() {
+    fun tappingTruckShowsTheMoveAndItCanBeUsedAgain() {
         val scene = ImageComposeScene(width = 360, height = 720) { App() }
         try {
             var frame = 0
@@ -91,8 +91,11 @@ class FieldRenderingTest {
             renderFrame().use { save(it, "portrait-truck.png") }
 
             repeat(35) { renderFrame().close() }
-            assertTrue(scene.findButton("Truck").config[SemanticsProperties.StateDescription].startsWith("Ready in "))
+            assertEquals("Ready", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
             assertEquals("Ready", scene.findButton("Spin").config[SemanticsProperties.StateDescription])
+            scene.pressButton("Truck")
+            repeat(4) { renderFrame().close() }
+            assertEquals("Active", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
         } finally {
             scene.close()
         }
@@ -135,7 +138,7 @@ class FieldRenderingTest {
         try {
             var frame = 0
             fun renderFrame() = scene.render(frame++ * 16_666_667L)
-            repeat(90) { renderFrame().close() }
+            repeat(190) { renderFrame().close() }
             renderFrame().use { save(it, "landscape-kickoff.png") }
             scene.pressButton("Play")
             repeat(18) { renderFrame().close() }
@@ -159,7 +162,7 @@ class FieldRenderingTest {
         try {
             var frame = 0
             fun renderFrame() = scene.render(frame++ * 16_666_667L)
-            repeat(90) { renderFrame().close() }
+            repeat(190) { renderFrame().close() }
             renderFrame().use { save(it, "portrait-kickoff.png") }
             for (button in listOf("How to play", "Title screen", "How to play")) {
                 scene.pressButton(button)

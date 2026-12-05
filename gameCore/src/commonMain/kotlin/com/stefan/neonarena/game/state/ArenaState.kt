@@ -24,7 +24,16 @@ import com.stefan.neonarena.game.physics.touches
  * @author Stefan Bayne
  * @since 2026-11-27
  */
-class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
+class ArenaState(
+    private val playerRadius: Float,
+    fieldScreens: Float = 3f,
+    private val openingDelaySeconds: Double = 0.0,
+) {
+    init {
+        require(openingDelaySeconds.isFinite() && openingDelaySeconds >= 0.0)
+    }
+
+    private var openingTimeLeft = openingDelaySeconds
     private val moves = RunnerMoves()
     private val knockbacks = DefenderKnockbacks()
 
@@ -32,8 +41,6 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
     val knockedBackDefenderIndices: Set<Int> get() = knockbacks.indices
 
     fun knockbackProgress(index: Int): Float? = knockbacks.progress(index)
-
-    fun moveCooldownSeconds(move: RunnerMove): Float = moves.cooldownSeconds(move)
 
     fun tryMove(move: RunnerMove, steering: FieldVector = FieldVector.Zero): Boolean =
         isRunning && moves.tryStart(move, steering)
@@ -113,6 +120,7 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
      * App clears held input before calling this method, so the new run starts with no held steering.
      */
     fun restart() {
+        openingTimeLeft = openingDelaySeconds
         moves.reset()
         knockbacks.clear()
         camera.reset()
@@ -139,8 +147,13 @@ class ArenaState(private val playerRadius: Float, fieldScreens: Float = 3f) {
         do {
             val strike = moves.strike
             val contactStep = if (strike != null || knockbacks.hasPushes) 1.0 / 120.0 else Double.POSITIVE_INFINITY
-            val step = minOf(remaining, moves.untilBoundary(), contactStep)
-            advanceFrame(direction, runnerSpeed, defenderSpeed, step, scrollSpeed, strike)
+            val defenseIsWaiting = openingTimeLeft > 0.0
+            // Split a frame at the opening whistle so the chase uses only the time after it.
+            val nextBoundary = if (defenseIsWaiting) minOf(contactStep, openingTimeLeft) else contactStep
+            val step = minOf(remaining, moves.untilBoundary(), nextBoundary)
+            val chaseSpeed = if (defenseIsWaiting) 0f else defenderSpeed
+            advanceFrame(direction, runnerSpeed, chaseSpeed, step, scrollSpeed, strike)
+            openingTimeLeft = (openingTimeLeft - step).coerceAtLeast(0.0)
             moves.advance(step)
             remaining -= step
         } while (remaining > 0.0 && isRunning)
