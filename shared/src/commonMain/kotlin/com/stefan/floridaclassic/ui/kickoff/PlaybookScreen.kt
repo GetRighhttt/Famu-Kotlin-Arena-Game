@@ -40,11 +40,26 @@ import com.stefan.floridaclassic.ui.theme.GameColors
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.sin
+import com.stefan.floridaclassic.resources.Res
+import com.stefan.floridaclassic.resources.back
+import com.stefan.floridaclassic.resources.choose_difficulty
+import com.stefan.floridaclassic.resources.next
+import com.stefan.floridaclassic.resources.playbook_defense
+import com.stefan.floridaclassic.resources.playbook_defense_instructions
+import com.stefan.floridaclassic.resources.playbook_goal
+import com.stefan.floridaclassic.resources.playbook_goal_instructions
+import com.stefan.floridaclassic.resources.playbook_progress
+import com.stefan.floridaclassic.resources.playbook_runner
+import com.stefan.floridaclassic.resources.playbook_runner_keyboard
+import com.stefan.floridaclassic.resources.playbook_runner_touch
+import com.stefan.floridaclassic.resources.skip_intro
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
-private enum class PlaybookPage(val title: String) {
-    Runner("Carry the ball"),
-    Defense("Dodge the Wildcats"),
-    Goal("Cross the goal line"),
+private enum class PlaybookPage(val title: StringResource) {
+    Runner(Res.string.playbook_runner),
+    Defense(Res.string.playbook_defense),
+    Goal(Res.string.playbook_goal),
 }
 
 /**
@@ -55,7 +70,7 @@ private enum class PlaybookPage(val title: String) {
 @Composable
 internal fun PlaybookScreen(
     useKeyboardHints: Boolean,
-    backLabel: String,
+    backLabel: StringResource,
     onBack: () -> Unit,
     onFinish: () -> Unit,
 ) {
@@ -77,10 +92,10 @@ internal fun PlaybookScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(
-                    "PLAYBOOK   ${index + 1} / ${pages.size}",
+                    stringResource(Res.string.playbook_progress, index + 1, pages.size),
                     style = TextStyle(color = GameColors.cream, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                 )
-                KickoffButton("Skip intro", onFinish, primary = false)
+                KickoffButton(stringResource(Res.string.skip_intro), onFinish, primary = false)
             }
             Row(Modifier.fillMaxWidth().height(4.dp).background(GameColors.rail)) {
                 repeat(pages.size) { step ->
@@ -103,9 +118,9 @@ internal fun PlaybookScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                KickoffButton(if (index == 0) backLabel else "Back", goBack, primary = false)
+                KickoffButton(stringResource(if (index == 0) backLabel else Res.string.back), goBack, primary = false)
                 KickoffButton(
-                    if (page == PlaybookPage.Goal) "Continue" else "Next",
+                    stringResource(if (page == PlaybookPage.Goal) Res.string.choose_difficulty else Res.string.next),
                     { if (page == PlaybookPage.Goal) onFinish() else index++ },
                     Modifier.weight(1f),
                 )
@@ -118,12 +133,12 @@ internal fun PlaybookScreen(
 private fun PageInstructions(page: PlaybookPage, useKeyboardHints: Boolean, modifier: Modifier) {
     val instruction = when (page) {
         PlaybookPage.Runner -> if (useKeyboardHints) {
-            "You're FAMU in orange. Use WASD or the arrow keys to steer as the field scrolls."
+            Res.string.playbook_runner_keyboard
         } else {
-            "You're FAMU in orange. Drag and hold to steer as the field scrolls. Lift your finger to stop steering."
+            Res.string.playbook_runner_touch
         }
-        PlaybookPage.Defense -> "The Wildcats chase once you pass your own 1-yard line. Your difficulty sets how often more defenders join. One tackle ends the drive."
-        PlaybookPage.Goal -> "When the Rattlers end zone comes into view, run across the goal line for a touchdown."
+        PlaybookPage.Defense -> Res.string.playbook_defense_instructions
+        PlaybookPage.Goal -> Res.string.playbook_goal_instructions
     }
     key(page) {
         Column(
@@ -132,10 +147,10 @@ private fun PageInstructions(page: PlaybookPage, useKeyboardHints: Boolean, modi
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText(
-                page.title, modifier = Modifier.semantics { heading() },
+                stringResource(page.title), modifier = Modifier.semantics { heading() },
                 style = TextStyle(color = GameColors.cream, fontSize = 32.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
             )
-            BasicText(instruction, style = TextStyle(color = GameColors.fieldLine, fontSize = 18.sp, lineHeight = 25.sp))
+            BasicText(stringResource(instruction), style = TextStyle(color = GameColors.fieldLine, fontSize = 18.sp, lineHeight = 25.sp))
         }
     }
 }

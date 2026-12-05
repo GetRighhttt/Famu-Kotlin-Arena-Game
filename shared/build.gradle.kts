@@ -56,5 +56,6 @@ kotlin {
 }
 
 compose.resources {
+    publicResClass = true
     packageOfResClass = "com.stefan.floridaclassic.resources"
 }

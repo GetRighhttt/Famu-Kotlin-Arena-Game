@@ -93,6 +93,55 @@ class RunnerMovesTest {
     }
 
     @Test
+    fun spinPushesBothDefendersDuringOneStrike() {
+        for (framesPerSecond in listOf(60, 120)) {
+            for (runnerX in listOf(60f, 61f)) {
+                val arena = ArenaState(18f, fieldScreens = 1f, startingDefenders = 2, yardsBetweenWaves = 100)
+                arena.resize(FieldSize(120f, 1000f))
+                arena.movePlayerTo(FieldVector(runnerX, 200f))
+                val before = arena.defenders.map { it.position }
+                assertTrue(arena.tryMove(RunnerMove.Spin))
+
+                repeat(framesPerSecond * 3 / 20) { idle(arena, 1f / framesPerSecond) }
+
+                assertEquals(RunStatus.Running, arena.status)
+                assertEquals(setOf(0, 1), arena.knockedBackDefenderIndices)
+                assertTrue(arena.defenders[0].position.x < before[0].x)
+                assertTrue(arena.defenders[1].position.x > before[1].x)
+            }
+        }
+    }
+
+    @Test
+    fun jukeAndSpinCanShoveAcrossASmallGap() {
+        for (move in listOf(RunnerMove.JukeRight, RunnerMove.Spin)) {
+            for (gap in listOf(3f, 5f)) {
+                val arena = newArena()
+                val startX = 500f - move.travelDp - 36f - gap
+                arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(startX, 150f)))
+                assertTrue(arena.tryMove(move, FieldVector(1f, 0f)))
+
+                idle(arena, 0.29f)
+
+                assertEquals(RunStatus.Running, arena.status)
+                assertEquals(if (gap == 3f) setOf(0) else emptySet(), arena.knockedBackDefenderIndices)
+            }
+        }
+    }
+
+    @Test
+    fun aFrontalNearMissDuringJukeDoesNotBecomeATackle() {
+        val arena = newArena()
+        arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(400f, 189f)))
+        assertTrue(arena.tryMove(RunnerMove.JukeRight))
+
+        idle(arena, 0.29f)
+
+        assertEquals(RunStatus.Running, arena.status)
+        assertTrue(arena.knockedBackDefenderIndices.isEmpty())
+    }
+
+    @Test
     fun frontalContactDuringSpinWindupStillTacklesTheRunner() {
         val arena = newArena()
         arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(500f, 191f)))

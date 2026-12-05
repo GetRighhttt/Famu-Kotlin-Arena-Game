@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#07160D</color>
+    <color name="game_background">#07160D</color>
+    <color name="game_accent">#F4811F</color>
+    <color name="ic_launcher_background">@color/game_background</color>
 </resources>

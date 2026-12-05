@@ -39,6 +39,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stefan.floridaclassic.ui.theme.GameColors
+import com.stefan.floridaclassic.resources.Res
+import com.stefan.floridaclassic.resources.juke
+import com.stefan.floridaclassic.resources.juke_left
+import com.stefan.floridaclassic.resources.juke_right
+import com.stefan.floridaclassic.resources.move_active
+import com.stefan.floridaclassic.resources.move_last_used
+import com.stefan.floridaclassic.resources.move_ready
+import com.stefan.floridaclassic.resources.move_unavailable
+import com.stefan.floridaclassic.resources.move_waiting
+import com.stefan.floridaclassic.resources.spin
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Keeps the centered move actions below the field. The shared engine decides
@@ -80,19 +91,19 @@ private fun MoveButton(
     val active = enabled && move == activeMove
     val ready = enabled && activeMove == null
     val highlighted = enabled && move == lastUsedMove
-    val label = if (move == RunnerMoveUi.Spin) "Spin" else "Juke"
-    val spokenLabel = when (move) {
-        RunnerMoveUi.JukeLeft -> "Juke left"
-        RunnerMoveUi.JukeRight -> "Juke right"
-        RunnerMoveUi.Spin -> "Spin"
-    }
-    val spokenStatus = when {
-        !enabled -> "Unavailable outside a drive"
-        active -> "Active"
-        ready && highlighted -> "Last used, ready"
-        ready -> "Ready"
-        else -> "Available after the current move"
-    }
+    val label = stringResource(if (move == RunnerMoveUi.Spin) Res.string.spin else Res.string.juke)
+    val spokenLabel = stringResource(when (move) {
+        RunnerMoveUi.JukeLeft -> Res.string.juke_left
+        RunnerMoveUi.JukeRight -> Res.string.juke_right
+        RunnerMoveUi.Spin -> Res.string.spin
+    })
+    val spokenStatus = stringResource(when {
+        !enabled -> Res.string.move_unavailable
+        active -> Res.string.move_active
+        ready && highlighted -> Res.string.move_last_used
+        ready -> Res.string.move_ready
+        else -> Res.string.move_waiting
+    })
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     val surface = when {

@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -25,6 +29,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stefan.floridaclassic.ui.arena.ArenaUiState.Outcome
 import com.stefan.floridaclassic.ui.theme.GameColors
+import com.stefan.floridaclassic.ui.theme.GameTypography
+import com.stefan.floridaclassic.ui.theme.LocalGameColors
+import com.stefan.floridaclassic.resources.Res
+import com.stefan.floridaclassic.resources.choose_difficulty
+import com.stefan.floridaclassic.resources.next_difficulty
+import com.stefan.floridaclassic.resources.play_again
+import com.stefan.floridaclassic.resources.result_defense
+import com.stefan.floridaclassic.resources.result_end_zone
+import com.stefan.floridaclassic.resources.result_offense
+import com.stefan.floridaclassic.resources.result_tackled
+import com.stefan.floridaclassic.resources.result_touchdown
+import com.stefan.floridaclassic.resources.result_yards_short
+import com.stefan.floridaclassic.resources.try_again
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shows the run result and a keyboard-accessible action to restart the run.
@@ -41,16 +60,17 @@ fun RunResultOverlay(
     onHome: (() -> Unit)? = null,
     onNextDifficulty: (() -> Unit)? = null,
 ) {
+    val colors = LocalGameColors.current
     val scored = status == Outcome.Touchdown
     val teamColor = if (scored) GameColors.arenaSurface else GameColors.bcuMaroon
-    val unit = if (yardsToGoal == 1) "yard" else "yards"
     val advance = if (scored) onNextDifficulty else null
     Column(
         modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth()
-            .background(GameColors.cream).verticalScroll(rememberScrollState()),
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.resultSurface).verticalScroll(rememberScrollState()),
     ) {
         BasicText(
-            if (scored) "FAMU  /  OFFENSE" else "BCU  /  DEFENSE",
+            stringResource(if (scored) Res.string.result_offense else Res.string.result_defense),
             modifier = Modifier.fillMaxWidth().background(teamColor).padding(horizontal = 18.dp, vertical = 8.dp),
             style = TextStyle(color = GameColors.cream, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
         )
@@ -59,21 +79,33 @@ fun RunResultOverlay(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText(
-                if (scored) "Touchdown!" else "Tackled", modifier = Modifier.semantics { heading() },
-                style = TextStyle(color = GameColors.background, fontSize = 34.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
+                stringResource(if (scored) Res.string.result_touchdown else Res.string.result_tackled),
+                modifier = Modifier.semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Polite
+                },
+                style = TextStyle(color = colors.text, fontSize = 34.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
             )
             BasicText(
-                if (scored) "The Rattlers reached the end zone." else "$yardsToGoal $unit short of the end zone.",
-                style = TextStyle(color = GameColors.background, fontSize = 16.sp),
+                if (scored) stringResource(Res.string.result_end_zone)
+                else pluralStringResource(Res.plurals.result_yards_short, yardsToGoal, yardsToGoal),
+                style = TextStyle(color = colors.text, fontSize = 16.sp),
             )
             Box(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).background(teamColor)
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    .clip(RoundedCornerShape(14.dp)).background(teamColor)
                     .clickable(role = Role.Button, onClick = advance ?: onRestart).heightIn(min = 48.dp).padding(8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(if (advance != null) "Next difficulty" else if (scored) "Play again" else "Try again", style = TextStyle(
-                    color = GameColors.cream, fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                ))
+                val action = when {
+                    advance != null -> Res.string.next_difficulty
+                    scored -> Res.string.play_again
+                    else -> Res.string.try_again
+                }
+                BasicText(
+                    stringResource(action),
+                    style = GameTypography.action.copy(color = GameColors.cream),
+                )
             }
             if (onHome != null) {
                 Box(
@@ -81,7 +113,10 @@ fun RunResultOverlay(
                         .heightIn(min = 48.dp).padding(8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText("Choose difficulty", style = TextStyle(color = teamColor, fontWeight = FontWeight.Bold))
+                    BasicText(
+                        stringResource(Res.string.choose_difficulty),
+                        style = GameTypography.action.copy(color = if (colors.isDark) colors.text else teamColor),
+                    )
                 }
             }
         }

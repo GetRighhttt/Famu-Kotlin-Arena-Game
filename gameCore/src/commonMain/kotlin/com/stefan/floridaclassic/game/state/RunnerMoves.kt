@@ -15,7 +15,6 @@ internal class RunnerMoves {
     private var now = 0.0
     private var move: RunnerMove? = null
     private var startedAt = 0.0
-    private var hitUsed = false
     private var heading = FieldVector.Zero
 
     val isActive: Boolean get() = move != null
@@ -26,18 +25,11 @@ internal class RunnerMoves {
     val strike: RunnerMove?
         get() = move?.takeIf { now + epsilon >= startedAt + it.windupSeconds && now + epsilon < startedAt + it.strikeEnd }
 
-    fun canPush(): Boolean = !hitUsed
-
-    fun spendHit() {
-        hitUsed = true
-    }
-
     fun tryStart(request: RunnerMove, facing: FieldVector): Boolean {
         if (move != null) return false
         move = request
         startedAt = now
         heading = request.heading(facing)
-        hitUsed = false
         return true
     }
 
@@ -81,7 +73,6 @@ internal class RunnerMoves {
         now = 0.0
         move = null
         heading = FieldVector.Zero
-        hitUsed = false
     }
 
     private companion object {

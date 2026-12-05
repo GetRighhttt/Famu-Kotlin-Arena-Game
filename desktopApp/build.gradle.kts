@@ -27,6 +27,7 @@ kotlin {
         jvmMain.dependencies {
             implementation(project(":shared"))
             implementation(compose.desktop.currentOs)
+            implementation(libs.compose.resources)
         }
         jvmTest.dependencies {
             implementation(project(":gameCore"))

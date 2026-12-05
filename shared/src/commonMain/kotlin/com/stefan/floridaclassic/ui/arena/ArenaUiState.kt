@@ -2,6 +2,7 @@ package com.stefan.floridaclassic.ui.arena
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Captures the field and scoreboard values for a single rendered frame.
@@ -23,7 +24,7 @@ data class ArenaUiState(
     val moveProgress: Float = 0f,
     val defenderKnockbacks: Map<Int, DefenderKnockbackUi> = emptyMap(),
     val lastUsedMove: RunnerMoveUi? = null,
-    val difficultyLabel: String? = null,
+    val difficultyLabel: StringResource? = null,
 ) {
     enum class Outcome { Tackled, Touchdown }
 
