@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import NeonShared
+import FloridaClassicShared
 
 /// Hosts the Kotlin game controller. Compose owns screen updates.
 ///

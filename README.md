@@ -10,13 +10,13 @@ players, and how Canvas turns their positions into a screen.
 <p>
   <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
   <img src="docs/media/kickoff-playbook.png" width="225" alt="Full-screen playbook showing how to dodge BCU defenders">
-  <img src="docs/media/truck-move.png" width="225" alt="FAMU runner using Truck above a diamond of move controls, with hash marks at both sidelines">
+  <img src="docs/media/spin-move.png" width="225" alt="FAMU runner using Spin above the three move controls, with hash marks at both sidelines">
 </p>
 
 - [Watch the kickoff and playbook (12 sec, MP4)](docs/media/kickoff-walkthrough.mp4?raw=true) covers the stadium reveal and all three playbook pages.
 - [Watch a drive (17 sec, MP4)](docs/media/bcu-defender-drive.mp4?raw=true) follows a run from one defender to six, ending in a tackle.
 
-The drive screenshot shows Truck active in the current build. Both videos
+The drive screenshot shows Spin active in the current build. Both videos
 were recorded at the kickoff checkpoint with scripted steering and navigation.
 
 ## Start here
@@ -35,9 +35,9 @@ numbers follow the branch order in the table.
 4. Try a lesson's experiment. Predict the result, change one value, then run
    again and compare what you see with your prediction.
 
-The title screen opens in the stadium tunnel. Choose Play to start the drive
-or How to play for three full-screen lessons on steering, defenders, and scoring.
-Try again starts a fresh drive from the result screen.
+The title screen opens in the stadium tunnel. Play opens the difficulty picker.
+How to play leads through three lessons on steering, defenders, and scoring,
+then opens the same picker. Easy is selected when you first arrive.
 
 The [stadium tunnel artwork](shared/src/commonMain/composeResources/drawable/stadium_tunnel.jpg)
 ships as a shared Compose resource. A three-second pullback reveals the full
@@ -54,10 +54,9 @@ Generated with the built-in ImageGen tool.
 
 Use WASD or arrow keys on desktop. On touchscreens, drag away from the point
 where your finger first touched the field and hold to keep moving. Return to
-that point or release slowly to stop. Swipe and lift quickly to send the runner
-in that direction for a moment. Holding and dragging with the mouse also steers.
-A tap jumps the runner to that spot as a coordinate-learning shortcut. Choose
-Try again after a tackle or touchdown.
+that point to stop. Release a drag to coast briefly, or swipe and lift quickly
+to glide farther. Holding and dragging with the mouse also steers.
+A tap jumps the runner to that spot as a coordinate-learning shortcut.
 
 Each lesson below describes its own checkpoint, from the circles in the tap
 lesson to the football uniforms used in later checkpoints.
@@ -66,26 +65,33 @@ The source code is available under the [MIT license](LICENSE).
 
 ## Current gameplay
 
-The field is three viewport heights long. A camera starts at the near end and
-advances toward the Rattlers end zone at 32.dp per second. The runner steers
-within the visible area at 260.dp per second while BCU defenders chase at
-150.dp per second. The runner gets just over half a second before the chase
-starts. Begin with one defender, then face another every 10 yards upfield,
-through the 90-yard milestone. The scoreboard shows yards to goal and
-the number of active defenders. Each orange segment covers ten yards. Crossing
-a milestone again keeps the defender count steady. The yard numbers, sideline
-and midfield hash marks, goalposts, and end-zone lettering scroll with the field.
+The camera advances toward the Rattlers end zone at 32 dp per second. Both end
+zones are five yards deeper and have the Rattler mascot at their centers. The
+runner starts in the near end zone and steers at 260 dp per second.
 
-The controls below the field activate Juke, Spin, or Truck. On desktop, press
-Q or E to juke left or right, Space to spin, and F to truck. Only one move can
-run at a time. As soon as it finishes, you can repeat it or choose another. A hit during the strike window can push a
-defender if the angle is right. Truck and Spin can carry the push into other
-defenders who are in its path.
+BCU starts chasing once the runner passes their own 1-yard line. The difficulty
+sets the chase speed and when more defenders arrive.
+
+| Difficulty | Defender waves | Chase speed |
+| --- | --- | --- |
+| Easy | Start with one. Add one every 20 yards from upfield. | 135 dp/s |
+| Medium | Start with one. Add one every 15 yards from upfield or a sideline. | 150 dp/s |
+| Hard | Start with two. Add two every 10 yards from all sides. | 175 dp/s |
+
+Revisiting a milestone keeps the defender count steady. The scoreboard shows
+yards to goal, difficulty, and the number of defenders on the field.
+
+The controls below the field activate Juke Left, Spin, or Juke Right. On
+desktop, press Q or E to juke and Space to spin. Spin follows the runner’s
+facing, even after you stop steering. As soon as a move finishes, you can
+repeat it or choose another. Jukes push defenders on side contact. Spin can
+also hit a defender head-on, turning them as they slide away. The push can
+transfer to a second defender.
 
 A tackle stops the run. Once the far end is fully revealed,
-reaching its goal line scores a touchdown. Either result offers Try again,
-which resets players and camera progress. Scrolling runs only during an active
-run, so a stopped result screen is intentionally stationary.
+reaching its goal line scores a touchdown. After a tackle, Try again restarts
+the same difficulty. A touchdown offers the next difficulty or a replay on
+Hard. Either result lets you return to the picker.
 
 Follow a swipe into the game loop and work through examples of first contact,
 yardage, and chain knockback in the [drive movement and collision guide](docs/drive-movement-and-collisions.md).
@@ -100,28 +106,28 @@ mobile screens with a shared engine.
 
 | Location | Purpose |
 | --- | --- |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt` | Connects screens, input, and frame timing |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaViewModel.kt` | Applies drive actions and publishes UI state |
-| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/RunStatus.kt` | Running, tackled, and touchdown states |
-| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerCollision.kt` | Circle contact calculation |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/RunResultOverlay.kt` | Result card and restart action |
-| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt` | World/viewport coordinates and automatic camera motion |
-| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt` | Owns the runner, defenders, field size, and frame updates |
-| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/DefenderMovement.kt` | Pursuit direction and travel distance |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/rendering/DefenderDrawing.kt` | BCU uniform and heading toward the runner |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/loop/GameLoop.kt` | Frame timing and elapsed-time updates |
-| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerMovement.kt` | Velocity-based movement within arena bounds |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/Arena.kt` | Canvas layout and arena rendering |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt` | Held steering and release momentum |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchInput.kt` | Drag lifecycle, release velocity, and cancellation |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/KeyboardState.kt` | Held movement keys and normalized direction |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/KeyboardInput.kt` | Keyboard events and arena focus |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/ArenaInput.kt` | Reusable tap input modifier extension |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/rendering/PlayerDrawing.kt` | Reusable player drawing extension |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/rendering/FootballFieldDrawing.kt` | Field surface, yard lines, hash marks, and end zones |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/theme/GameColors.kt` | School colors and game surface colors |
-| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/Player.kt` | Player data and arena boundary calculations |
-| `gameCore/src/commonTest/kotlin/com/stefan/neonarena/game/model/PlayerTest.kt` | Boundary calculation tests |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/App.kt` | Connects screens, input, and frame timing |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/ArenaViewModel.kt` | Applies drive actions and publishes UI state |
+| `gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/model/RunStatus.kt` | Running, tackled, and touchdown states |
+| `gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/physics/PlayerCollision.kt` | Circle contact calculation |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/RunResultOverlay.kt` | Result card and restart action |
+| `gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/FieldCamera.kt` | World/viewport coordinates and automatic camera motion |
+| `gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/ArenaState.kt` | Owns the runner, defenders, field size, and frame updates |
+| `gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/physics/DefenderMovement.kt` | Pursuit direction and travel distance |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/rendering/DefenderDrawing.kt` | BCU uniform and heading toward the runner |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/loop/GameLoop.kt` | Frame timing and elapsed-time updates |
+| `gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/physics/PlayerMovement.kt` | Velocity-based movement within arena bounds |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/Arena.kt` | Canvas layout and arena rendering |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchState.kt` | Held steering and release momentum |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchInput.kt` | Drag lifecycle, release velocity, and cancellation |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/KeyboardState.kt` | Held movement keys and normalized direction |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/KeyboardInput.kt` | Keyboard events and arena focus |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/ArenaInput.kt` | Reusable tap input modifier extension |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/rendering/PlayerDrawing.kt` | Reusable player drawing extension |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/rendering/FootballFieldDrawing.kt` | Field surface, yard lines, hash marks, and end zones |
+| `shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/theme/GameColors.kt` | School colors and game surface colors |
+| `gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/model/Player.kt` | Player data and arena boundary calculations |
+| `gameCore/src/commonTest/kotlin/com/stefan/floridaclassic/game/model/PlayerTest.kt` | Boundary calculation tests |
 | `shared/src/iosMain/` | Exposes the Compose screen to UIKit |
 | `androidApp/` | Android application and activity |
 | `desktopApp/` | Desktop window and entry point |
@@ -160,7 +166,7 @@ To build an APK from the terminal, run the following command.
 ./gradlew :androidApp:assembleDebug
 ```
 
-For iOS, open `iosApp/NeonArena.xcodeproj` in Xcode, select the `NeonArena`
+For iOS, open `iosApp/FloridaClassic.xcodeproj` in Xcode, select the `FloridaClassic`
 scheme and an iOS simulator, then run. Its build phase builds the shared
 Kotlin framework automatically. A physical device requires your signing team
 in Xcode. The included iOS targets support Apple Silicon simulators and
@@ -219,21 +225,21 @@ contains the original experiments.
 
 Read these files in order on the latest gameplay checkpoint.
 
-1. [App.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt) remembers
+1. [App.kt](shared/src/commonMain/kotlin/com/stefan/floridaclassic/App.kt) remembers
    the drive ViewModel and input state. `remember` keeps those objects when
    Compose runs App again.
-2. [GameLoop.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/game/loop/GameLoop.kt)
+2. [GameLoop.kt](shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/loop/GameLoop.kt)
    waits for the next frame and passes elapsed seconds to App's callback.
-3. [KeyboardState.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/KeyboardState.kt)
-   and [TouchState.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt)
+3. [KeyboardState.kt](shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/KeyboardState.kt)
+   and [TouchState.kt](shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchState.kt)
    supply steering input. A held drag supplies a direction, and a fling also
    supplies a fading speed multiplier. Multiplying the input vector by the
    runner's base speed gives velocity in pixels per second.
-4. [ArenaState.update](gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt)
+4. [ArenaState.update](gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/ArenaState.kt)
    advances the camera, moves the runner, checks contact, then moves each defender
    and checks again. The ViewModel publishes an observable `ArenaUiState` after
    the engine finishes the update.
-5. [Arena.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/Arena.kt)
+5. [Arena.kt](shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/Arena.kt)
    draws field paint and players through the camera offset. The matchup and
    yardage strips sit outside that translation. A stopped run shows its result.
 
@@ -250,11 +256,11 @@ change is the 4-pixel steering movement while the field slides downward.
 
 ## How the screen starts
 
-Start with `desktopApp/src/jvmMain/kotlin/com/stefan/neonarena/Main.kt`.
+Start with `desktopApp/src/jvmMain/kotlin/com/stefan/floridaclassic/Main.kt`.
 Its `main()` function starts a Compose application, opens a window, and calls
 `App()` inside that window.
 
-Then read `shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt`.
+Then read `shared/src/commonMain/kotlin/com/stefan/floridaclassic/App.kt`.
 `@Composable` lets this function describe UI. It remembers `ArenaViewModel` and
 connects input to frame updates. `Arena()` contains the canvas for drawing the
 field, defender, and runner.
@@ -428,7 +434,7 @@ need no changes.
 
 ## Package structure
 
-Packages group the game by responsibility beneath `com.stefan.neonarena`:
+Packages group the game by responsibility beneath `com.stefan.floridaclassic`:
 
 ```text
 App.kt                       Shared entry point and composition

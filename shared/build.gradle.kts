@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
  * Configures the Kotlin code shared by Android, desktop, and iOS.
  *
  * commonMain contains the Compose presentation and input adapters for gameCore. Platform targets compile that code for Android, the JVM, and Apple
- * ARM64. The iOS targets export a static NeonShared framework for Swift.
+ * ARM64. The iOS targets export a static FloridaClassicShared framework for Swift.
  *
  * @author Stefan Bayne
  * @since 2026-11-27
@@ -18,7 +18,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.stefan.neonarena.shared"
+        namespace = "com.stefan.floridaclassic.shared"
         compileSdk = 36
         minSdk = 26
         androidResources.enable = true
@@ -35,7 +35,7 @@ kotlin {
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
-            baseName = "NeonShared"
+            baseName = "FloridaClassicShared"
             isStatic = true
         }
     }
@@ -56,5 +56,5 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "com.stefan.neonarena.resources"
+    packageOfResClass = "com.stefan.floridaclassic.resources"
 }

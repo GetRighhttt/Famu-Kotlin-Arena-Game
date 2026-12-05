@@ -1,7 +1,8 @@
 # Drive movement and collisions
 
 Hold a drag to keep steering. Swipe and lift quickly to fling the runner in the
-direction your finger was moving. A slow release stops steering. Both gestures
+direction your finger was moving. A slow release outside the dead zone coasts
+briefly in the drag direction. Both gestures
 take place on the field, so you can still tap a move with your other thumb.
 
 ## From touch to movement
@@ -14,12 +15,13 @@ the field scrolls.
 A fling measures **velocity** from recent pointer positions. A finger traveling
 24 pixels in 40 milliseconds is moving at approximately 600 pixels per second.
 That value describes the gesture. The game uses it to choose a direction and
-a starting speed. A touch release needs at least 420 dp per second, with finger
+a starting speed. A fast fling needs at least 420 dp per second, with finger
 motion in the last 50 ms. From that threshold up to 1,200 dp per second, the
 runner's starting speed rises from 0.8 to 1.6 times normal running speed.
-Momentum fades to zero over 220 ms, which gives about 21 to 42 dp of travel on
-a clear field at the current 240 dp per second running speed. Touch the field
-again or start keyboard steering to cancel the fling.
+Momentum fades to zero over 440 ms, which gives about 46 to 92 dp of travel on
+a clear field at the current 260 dp per second running speed. A slow release
+outside the dead zone coasts about 6 dp over 160 ms. Touch the field again
+or start keyboard steering to cancel the remaining motion.
 
 Each frame spends only its share of the fling. In the simple case of constant
 speed, distance is speed multiplied by elapsed seconds. During a linear
@@ -30,7 +32,7 @@ covers 10 pixels. Splitting that interval at 250 pixels per second gives
 5.5 pixels, then 4.5 pixels.
 
 Start with the gesture and release handling, then follow the resulting steering
-input into the game loop. [TouchInput.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchInput.kt) · [TouchState.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt) · [App.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt)
+input into the game loop. [TouchInput.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchInput.kt) · [TouchState.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchState.kt) · [App.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/App.kt)
 
 ## Move travel and recovery
 
@@ -40,23 +42,22 @@ for a clear path with no extra sideways steering.
 | Move | Burst distance | Strike time | Burst direction |
 | --- | --- | --- | --- |
 | Juke | 100 dp | 180 ms | Left or right, based on the button pressed |
-| Spin | 84 dp | 210 ms | The current steering direction, or upfield if the runner is idle |
-| Truck | 120 dp | 240 ms | Upfield |
+| Spin | 84 dp | 210 ms | The direction the runner is facing |
 
-The burst heading stays fixed. You can steer a little across it during the
+The runner keeps facing the last steering direction after input stops. A new
+drive starts facing upfield. The burst heading stays fixed. You can steer a little across it during the
 strike, then steer freely again during recovery. A boundary or a tackle can
 shorten the move.
 
 The runner covers most of the distance up front and eases out near the end.
 The engine takes the difference between two positions on the travel curve to
-find the distance for each step. In a clear Truck, the midpoint of the strike
-is 75% of its distance. It moves 90 dp in the first 120 ms and 30 dp in the
-next 120 ms. The same curve works when the frame timing changes.
+find the distance for each step. At the midpoint of a clear Spin strike, the runner has covered 75% of its
+distance. It moves 63 dp in the first 105 ms and 21 dp in the next 105 ms. The same curve works when the frame timing changes.
 
 Each move runs through windup, strike, and recovery. When recovery ends,
 the runner can repeat that move or start another one right away. The game loop
 supplies elapsed time, and the ViewModel sends the move’s progress to the
-screen so the pose and button state follow the engine. [RunnerMove.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/RunnerMove.kt) · [RunnerMoves.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/RunnerMoves.kt) · [ArenaViewModel.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaViewModel.kt)
+screen so the pose and button state follow the engine. [RunnerMove.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/model/RunnerMove.kt) · [RunnerMoves.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/RunnerMoves.kt) · [ArenaViewModel.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/ArenaViewModel.kt)
 
 ## When two players touch
 
@@ -69,7 +70,7 @@ dx² + dy² ≤ (runner radius + defender radius)²
 
 Two circles with radii of 18 pixels touch when their centers are 36 pixels
 apart. Comparing squared values saves a square root for this yes-or-no
-check. [PlayerCollision.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerCollision.kt)
+check. [PlayerCollision.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/physics/PlayerCollision.kt)
 
 A fast move can pass a defender entirely between two updates. At the start of
 the update the defender might be 60 pixels ahead and at the end they might
@@ -84,20 +85,17 @@ The test asks when the relative line segment first comes within the sum of
 both radii. In the 60-to-minus-60 example, first contact occurs when the gap
 reaches 36 pixels, 24 pixels into a 120-pixel change. That's 20% of the way
 through the step. The engine can compare fractions to decide which defender
-was reached first. [SweptContact.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/SweptContact.kt)
+was reached first. [SweptContact.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/physics/SweptContact.kt)
 
 ## How knockback reaches the next defender
 
-During a move's strike window, the angle of contact decides whether a hit
-qualifies for a push. Truck can push a defender in front. Spin and Juke use
-side contact. Each move gets one direct push from the runner. Truck can reach
-up to three defenders, with straight-on pushes of 5, 2.5, and 1.25 yards. Spin can
-reach two, with pushes of 3 and 1.5 yards. Juke gives its one defender a
-2-yard bump.
+During the strike window, Juke gives one defender a 2-yard base push on side
+contact. Spin gives the first defender a 3-yard base push away from the runner,
+including on a head-on hit. Spin can pass some of that push to a second defender.
 
 ```text
-runner → defender 1 → defender 2 → defender 3
-              first hit       weaker transfers →
+runner → defender 1 → defender 2
+          first hit    weaker transfer
 ```
 
 The arrows require contact. When a shoved player reaches a second defender,
@@ -108,7 +106,10 @@ assigned push distance. A glancing collision transfers less. That fraction
 is a game tuning value. Each defender can be pushed once per chain.
 
 The first defender slides for 320 ms. Defenders reached by a transfer slide
-for 260 ms. The slide moves farther near impact and slows near the end. Each
+for 260 ms. A direct hit adds 600 dp/s at the start of the slide, about 10 dp per
+frame at 60 Hz. The extra speed eases to zero, adding 96 dp over the glide on an
+open field. The engine uses elapsed time so the same hit travels the same
+distance at different refresh rates. Each
 defender then stumbles in place for 55 ms before returning to the chase. The
 runner can get past a defender who is sliding or stumbling. Other defenders
 can still tackle the runner.
@@ -123,21 +124,20 @@ instant resolve the transfer first.
 The camera defines how many world pixels fit between the goal lines. To
 convert yards into world distance, multiply the yards by
 `FieldCamera.playingHeight / 100`. On a field with 1,400 playing pixels,
-five yards is 70 pixels, 2.5 is 35, and 1.25 is 17.5. These are distance budgets.
+three yards is 42 pixels before the speed boost. These are distance budgets.
 An angled hit can transfer less, and a field boundary limits how far players
-can slide. [DefenderKnockbacks.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/DefenderKnockbacks.kt) · [ArenaState.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt) · [FieldCamera.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt)
+can slide. [DefenderKnockbacks.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/DefenderKnockbacks.kt) · [ArenaState.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/ArenaState.kt) · [FieldCamera.kt](../gameCore/src/commonMain/kotlin/com/stefan/floridaclassic/game/state/FieldCamera.kt)
 
 ## From engine state to the screen
 
-The arena exposes each affected defender’s progress through the glide. The
-ViewModel puts that progress in screen state. The Canvas flashes at impact
-and eases the defender’s pose back to normal as the glide slows. The tackle and knockback rules still use the circles and positions in
-the engine. An animation can exaggerate a lean or turn while the next collision
-uses the engine's current positions. [ArenaUiState.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaUiState.kt) · [Arena.kt](../shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/Arena.kt)
+The ViewModel passes each defender’s glide progress and spin direction to the
+Canvas. The Canvas flashes at impact, turns the defender if Spin hit them, and
+returns them to their normal pose as the glide ends. Collision checks use the
+engine’s current positions and radii throughout the animation. [ArenaUiState.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/ArenaUiState.kt) · [Arena.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/ui/arena/Arena.kt)
 
 ## Try it
 
-- Truck into defenders lined up in the same lane. Compare that with a drive
+- Spin past closely spaced defenders. Compare that with a drive
   where the defenders have room between them. Predict which defenders will
   actually touch before looking at the result.
 - Fling across a clear part of the field, then drag in the same direction and

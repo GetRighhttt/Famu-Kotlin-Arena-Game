@@ -23,5 +23,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NeonArena"
+rootProject.name = "FloridaClassic"
 include(":gameCore", ":shared", ":androidApp", ":desktopApp")
