@@ -1,6 +1,6 @@
 package com.stefan.neonarena.game.physics
 
-import androidx.compose.ui.geometry.Size
+import com.stefan.neonarena.game.model.FieldSize
 import com.stefan.neonarena.game.model.Player
 
 /**
@@ -10,7 +10,7 @@ import com.stefan.neonarena.game.model.Player
  * @author Stefan Bayne
  * @since 2026-11-27
  */
-fun Player.touches(other: Player, arenaSize: Size): Boolean {
+fun Player.touches(other: Player, arenaSize: FieldSize): Boolean {
     val combinedRadius = radiusIn(arenaSize) + other.radiusIn(arenaSize)
     return (position - other.position).getDistanceSquared() <= combinedRadius * combinedRadius
 }

@@ -14,7 +14,8 @@ import com.stefan.neonarena.game.input.KeyboardState
 import com.stefan.neonarena.game.input.TouchState
 import com.stefan.neonarena.game.input.keyboardControls
 import com.stefan.neonarena.game.loop.GameLoop
-import com.stefan.neonarena.game.state.ArenaState
+import com.stefan.neonarena.ui.arena.ArenaViewModel
+import com.stefan.neonarena.ui.arena.RunnerMoveUi
 import com.stefan.neonarena.ui.arena.Arena
 import com.stefan.neonarena.ui.kickoff.KickoffScreen
 import com.stefan.neonarena.ui.kickoff.PlaybookScreen
@@ -50,38 +51,51 @@ fun App(useKeyboardHints: Boolean = false) {
 @Composable
 private fun Drive() {
     val playerRadius = with(LocalDensity.current) { 18.dp.toPx() }
+    val pixelsPerDp = LocalDensity.current.density
     val runningSpeed = with(LocalDensity.current) { 240.dp.toPx() }
     val scrollSpeed = with(LocalDensity.current) { 32.dp.toPx() }
     val defenderSpeed = with(LocalDensity.current) { 140.dp.toPx() }
-    val arenaState = remember(playerRadius) { ArenaState(playerRadius) }
+    val viewModel = remember(playerRadius, runningSpeed, defenderSpeed, scrollSpeed) {
+        ArenaViewModel(playerRadius, runningSpeed, defenderSpeed, scrollSpeed)
+    }
     val keyboardState = remember { KeyboardState() }
     val touchDeadZone = with(LocalDensity.current) { 8.dp.toPx() }
-    val touchState = remember(touchDeadZone) { TouchState(touchDeadZone) }
+    val touchState = remember(touchDeadZone, pixelsPerDp) { TouchState(touchDeadZone, pixelsPerDp) }
+    val activateMove: (RunnerMoveUi) -> Unit = { move ->
+        val heading = if (touchState.isDragging || !keyboardState.hasSteeringInput) {
+            touchState.direction()
+        } else keyboardState.direction()
+        viewModel.activateMove(move, heading)
+    }
 
-    val playing = arenaState.isRunning
+    val state = viewModel.uiState
+    val playing = state.isRunning
     GameLoop(running = playing) { elapsedSeconds ->
-        val direction = if (touchState.isDragging) touchState.direction() else keyboardState.direction()
-        arenaState.update(direction, runningSpeed, defenderSpeed, elapsedSeconds, scrollSpeed)
+        val direction = when {
+            touchState.isDragging -> touchState.direction()
+            keyboardState.hasSteeringInput -> {
+                touchState.cancelFling()
+                keyboardState.direction()
+            }
+            else -> touchState.steeringForFrame(elapsedSeconds)
+        }
+        viewModel.tick(direction, elapsedSeconds)
     }
 
     // Recreate measurement callbacks if display density creates a new arena state.
-    key(arenaState) {
+    key(viewModel) {
         Arena(
-            player = arenaState.player,
-            defenders = arenaState.defenders,
-            yardsRemaining = arenaState.yardsRemaining,
+            state = state,
             touchState = touchState,
-            isRunning = playing,
-            status = arenaState.status,
-            camera = arenaState.camera,
-            modifier = if (playing) Modifier.keyboardControls(keyboardState) else Modifier,
+            modifier = if (playing) Modifier.keyboardControls(keyboardState, activateMove) else Modifier,
             onRestart = {
                 keyboardState.clear()
                 touchState.clear()
-                arenaState.restart()
+                viewModel.restart()
             },
-            onArenaSizeChanged = arenaState::resize,
-            onTap = { position, _ -> arenaState.movePlayerTo(arenaState.camera.screenToWorld(position)) },
+            onMove = activateMove,
+            onArenaSizeChanged = viewModel::resize,
+            onTap = { position, _ -> viewModel.tap(position) },
         )
     }
 }

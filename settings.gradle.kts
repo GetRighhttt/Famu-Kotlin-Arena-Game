@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NeonArena"
-include(":shared", ":androidApp", ":desktopApp")
+include(":gameCore", ":shared", ":androidApp", ":desktopApp")

@@ -1,21 +1,25 @@
 package com.stefan.neonarena.ui.arena
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.rememberTextMeasurer
-import com.stefan.neonarena.game.state.FieldCamera
-import com.stefan.neonarena.game.model.RunStatus
+import com.stefan.neonarena.ui.arena.ArenaUiState.Outcome
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -24,14 +28,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import com.stefan.neonarena.game.model.Player
 import com.stefan.neonarena.game.input.onArenaTap
 import com.stefan.neonarena.game.input.TouchState
 import com.stefan.neonarena.game.input.touchControls
 import com.stefan.neonarena.game.rendering.drawDefender
 import com.stefan.neonarena.game.rendering.drawFootballField
 import com.stefan.neonarena.game.rendering.drawPlayer
-import kotlin.math.ceil
 import com.stefan.neonarena.ui.theme.GameColors
 
 /**
@@ -43,21 +45,19 @@ import com.stefan.neonarena.ui.theme.GameColors
  */
 @Composable
 fun Arena(
-    player: Player?,
-    defenders: List<Player>,
-    yardsRemaining: Float,
+    state: ArenaUiState,
     touchState: TouchState,
-    isRunning: Boolean,
-    status: RunStatus,
-    camera: FieldCamera,
     onRestart: () -> Unit,
     onArenaSizeChanged: (Size) -> Unit,
     onTap: (Offset, Size) -> Unit,
     modifier: Modifier = Modifier,
+    onMove: ((RunnerMoveUi) -> Unit)? = null,
 ) {
-    // Round up so the scoreboard shows one yard until the runner crosses the goal line.
-    val yardsToGoal = ceil(yardsRemaining).toInt()
     val textMeasurer = rememberTextMeasurer()
+    val tackle = remember(state.outcome) { Animatable(0f) }
+    LaunchedEffect(state.outcome) {
+        if (state.outcome == Outcome.Tackled) tackle.animateTo(1f, tween(durationMillis = 220))
+    }
     Column(
         modifier = modifier.fillMaxSize()
             .background(GameColors.background)
@@ -71,31 +71,54 @@ fun Arena(
                     .border(1.dp, GameColors.rail)
                     .clipToBounds()
                     .onSizeChanged { onArenaSizeChanged(it.toSize()) }
-                    .then(if (isRunning) Modifier.onArenaTap(onTap).touchControls(touchState) else Modifier)
+                    .then(if (state.isRunning) Modifier.onArenaTap(onTap).touchControls(touchState) else Modifier)
                     .semantics {
-                        contentDescription = "Football field with a FAMU runner and ${defenders.size} BCU defenders. " +
-                            when (status) {
-                                RunStatus.Tackled -> "Run stopped after a tackle."
-                                RunStatus.Touchdown -> "Touchdown. Run completed."
-                                RunStatus.Running -> "Drag or use WASD or arrow keys to steer on the scrolling field."
+                        contentDescription = "Football field with a FAMU runner and ${state.defenders.size} BCU defenders. " +
+                            when (state.outcome) {
+                                Outcome.Tackled -> "Run stopped after a tackle."
+                                Outcome.Touchdown -> "Touchdown. Run completed."
+                                null -> "Drag or use WASD or arrow keys to steer on the scrolling field."
                             }
                     },
             ) {
-                translate(top = -camera.offsetY) {
-                    drawFootballField(camera.fieldSize, camera.endZoneHeight, textMeasurer)
-                    defenders.forEach { drawDefender(it, player?.position) }
-                    player?.let { drawPlayer(it) }
+                translate(top = -state.cameraOffsetY) {
+                    drawFootballField(state.fieldSize, state.endZoneHeight, textMeasurer, visibleTop = state.cameraOffsetY)
+                    state.defenders.forEachIndexed { index, defender ->
+                        drawDefender(
+                            defender,
+                            state.player?.position,
+                            knockbackProgress = state.defenderKnockbackProgress[index],
+                        )
+                    }
+                    state.player?.let { player ->
+                        drawPlayer(
+                            player,
+                            move = state.activeMove,
+                            moveProgress = state.moveProgress,
+                            tackleProgress = if (state.outcome == Outcome.Tackled) tackle.value else null,
+                        )
+                    }
                 }
             }
-            if (status != RunStatus.Running) {
+            val outcome = state.outcome
+            if (outcome != null && (outcome != Outcome.Tackled || tackle.value == 1f)) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)).padding(16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    RunResultOverlay(status, yardsToGoal, onRestart)
+                    RunResultOverlay(outcome, state.yardsToGoal, onRestart)
                 }
             }
         }
-        DriveStrip(yardsToGoal, defenders.size)
+        if (onMove != null) {
+            RunnerMoveControls(
+                activeMove = state.activeMove,
+                cooldownSeconds = { state.moveCooldowns[it] ?: 0f },
+                enabled = state.isRunning,
+                onMove = onMove,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            )
+        }
+        DriveStrip(state.yardsToGoal, state.defenders.size)
     }
 }

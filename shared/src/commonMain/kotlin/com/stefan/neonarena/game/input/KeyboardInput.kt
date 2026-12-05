@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -20,6 +21,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
+import com.stefan.neonarena.ui.arena.RunnerMoveUi
 
 /**
  * Connects arena focus and hardware keyboard events to the screen's held-key state.
@@ -32,28 +34,47 @@ import androidx.compose.ui.platform.LocalWindowInfo
  * @since 2026-11-27
  */
 @Composable
-fun Modifier.keyboardControls(state: KeyboardState): Modifier {
+fun Modifier.keyboardControls(
+    state: KeyboardState,
+    onMove: (RunnerMoveUi) -> Unit,
+): Modifier {
     val focusRequester = remember { FocusRequester() }
+    val heldMoveKeys = remember { mutableSetOf<Key>() }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
 
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
     LaunchedEffect(windowFocused, state) {
-        if (!windowFocused) state.clear()
+        if (!windowFocused) {
+            state.clear()
+            heldMoveKeys.clear()
+        }
     }
     DisposableEffect(state) {
-        onDispose { state.clear() }
+        onDispose {
+            state.clear()
+            heldMoveKeys.clear()
+        }
     }
 
     return this
         .focusRequester(focusRequester)
-        .onFocusChanged { if (!it.isFocused) state.clear() }
+        .onFocusChanged {
+            if (!it.isFocused) {
+                state.clear()
+                heldMoveKeys.clear()
+            }
+        }
         .onKeyEvent { event ->
+            val move = moveKeys[event.key]
             when (event.type) {
-                KeyEventType.KeyUp -> state.release(event.key)
+                KeyEventType.KeyUp -> heldMoveKeys.remove(event.key) || state.release(event.key)
                 KeyEventType.KeyDown -> {
                     if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) {
                         state.clear()
                         false
+                    } else if (move != null) {
+                        if (heldMoveKeys.add(event.key)) onMove(move)
+                        true
                     } else {
                         state.press(event.key)
                     }
@@ -69,3 +90,10 @@ fun Modifier.keyboardControls(state: KeyboardState): Modifier {
             }
         }
 }
+
+private val moveKeys = mapOf(
+    Key.Q to RunnerMoveUi.JukeLeft,
+    Key.E to RunnerMoveUi.JukeRight,
+    Key.Spacebar to RunnerMoveUi.Spin,
+    Key.F to RunnerMoveUi.Truck,
+)

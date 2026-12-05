@@ -19,6 +19,8 @@ import androidx.compose.ui.input.key.Key
 class KeyboardState {
     private var heldKeys by mutableStateOf(emptySet<Key>())
 
+    val hasSteeringInput: Boolean get() = heldKeys.isNotEmpty()
+
     fun press(key: Key): Boolean {
         if (key !in movementKeys) return false
         heldKeys = heldKeys + key

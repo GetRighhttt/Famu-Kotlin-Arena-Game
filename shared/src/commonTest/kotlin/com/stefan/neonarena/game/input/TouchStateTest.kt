@@ -78,4 +78,64 @@ class TouchStateTest {
         state.dragTo(Offset(500f, 430f))
         assertEquals(Offset(0f, 1f), state.direction())
     }
+
+    @Test
+    fun fastReleaseKeepsMovingAndFadesOut() {
+        val state = TouchState(deadZone = 8f)
+        state.start(Offset.Zero)
+        state.release(Offset(1200f, 0f))
+
+        assertFalse(state.isDragging)
+        assertEquals(1.6f, state.direction().x, absoluteTolerance = 0.0001f)
+        assertEquals(1.2f, state.steeringForFrame(0.11f).x, absoluteTolerance = 0.0001f)
+        assertEquals(0.4f, state.steeringForFrame(0.11f).x, absoluteTolerance = 0.0001f)
+        assertEquals(Offset.Zero, state.direction())
+    }
+
+    @Test
+    fun slowReleaseStopsAndNewTouchCancelsMomentum() {
+        val state = TouchState(deadZone = 8f, pixelsPerDp = 2f)
+        state.start(Offset.Zero)
+        state.release(Offset(830f, 0f))
+        assertEquals(Offset.Zero, state.direction())
+
+        state.start(Offset.Zero)
+        state.release(Offset(0f, 2400f))
+        assertTrue(state.direction().y > 0f)
+
+        state.start(Offset(10f, 10f))
+        assertEquals(Offset.Zero, state.direction())
+    }
+
+    @Test
+    fun flingCoversTheSameDistanceWithUnevenFrameSizes() {
+        fun total(vararg frames: Float): Float {
+            val state = TouchState(deadZone = 8f)
+            state.start(Offset.Zero)
+            state.release(Offset(-1500f, 0f))
+            return frames.map { dt -> state.steeringForFrame(dt).x * dt }.sum()
+        }
+
+        assertEquals(total(0.27f), total(0.04f, 0.07f, 0.06f, 0.10f), absoluteTolerance = 0.0001f)
+    }
+
+    @Test
+    fun oneMoveEventCanFlingUnlessTheFingerWaitedBeforeRelease() {
+        val tracker = FlingVelocityTracker()
+        tracker.addSample(0L, Offset.Zero)
+        tracker.addSample(40L, Offset(40f, 0f))
+
+        assertEquals(Offset(1000f, 0f), tracker.velocityAtRelease(48L))
+        assertEquals(Offset.Zero, tracker.velocityAtRelease(100L))
+    }
+
+    @Test
+    fun aQuickFlickCanFollowAnOlderStationarySample() {
+        val tracker = FlingVelocityTracker()
+        tracker.addSample(0L, Offset.Zero)
+        tracker.addSample(550L, Offset(40f, 0f))
+        tracker.addSample(580L, Offset(70f, 0f))
+
+        assertTrue(tracker.velocityAtRelease(585L).x >= 420f)
+    }
 }

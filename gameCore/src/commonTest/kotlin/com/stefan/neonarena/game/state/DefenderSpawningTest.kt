@@ -1,7 +1,7 @@
 package com.stefan.neonarena.game.state
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import com.stefan.neonarena.game.model.FieldVector
+import com.stefan.neonarena.game.model.FieldSize
 import com.stefan.neonarena.game.model.RunStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,13 +17,13 @@ import kotlin.test.assertTrue
  */
 class DefenderSpawningTest {
     private fun arena() = ArenaState(18f, fieldScreens = 1f).apply {
-        resize(Size(1000f, 1000f))
+        resize(FieldSize(1000f, 1000f))
     }
 
     private fun ArenaState.moveToYardsRemaining(yards: Float) {
         val playingHeight = camera.fieldSize.height - 2f * camera.endZoneHeight
         val centerY = camera.endZoneHeight + playingHeight * yards / 100f + 18f
-        movePlayerTo(Offset(100f, centerY))
+        movePlayerTo(FieldVector(100f, centerY))
     }
 
     @Test
@@ -65,16 +65,16 @@ class DefenderSpawningTest {
     fun continuousSteeringCrossesTheSameThresholdAsTapping() {
         val state = arena()
         state.moveToYardsRemaining(90.01f)
-        state.update(Offset(0f, -1f), 10f, 0f, 0.01f)
+        state.update(FieldVector(0f, -1f), 10f, 0f, 0.01f)
         assertEquals(2, state.defenders.size)
     }
 
     @Test
     fun cameraCarryCanCrossAThresholdWithoutSteering() {
-        val state = ArenaState(18f).apply { resize(Size(1000f, 1000f)) }
-        state.movePlayerTo(Offset(100f, 2622.1f))
+        val state = ArenaState(18f).apply { resize(FieldSize(1000f, 1000f)) }
+        state.movePlayerTo(FieldVector(100f, 2622.1f))
         assertEquals(1, state.defenders.size)
-        state.update(Offset.Zero, 0f, 0f, 0.01f, scrollSpeed = 32f)
+        state.update(FieldVector.Zero, 0f, 0f, 0.01f, scrollSpeed = 32f)
         assertEquals(2, state.defenders.size)
         assertTrue(state.camera.worldToScreen(state.defenders.last().position).y < 0f)
     }
@@ -85,7 +85,7 @@ class DefenderSpawningTest {
         state.moveToYardsRemaining(50f)
         val runner = assertNotNull(state.player)
         val before = state.defenders.map { (it.position - runner.position).getDistance() }
-        state.update(Offset.Zero, 0f, 140f, 0.05f)
+        state.update(FieldVector.Zero, 0f, 140f, 0.05f)
         state.defenders.forEachIndexed { index, defender ->
             assertTrue((defender.position - runner.position).getDistance() < before[index])
         }
@@ -98,7 +98,7 @@ class DefenderSpawningTest {
         state.movePlayerTo(state.defenders.last().position)
         assertEquals(RunStatus.Tackled, state.status)
         val stopped = state.defenders
-        state.update(Offset(0f, -1f), 240f, 140f, 0.05f, scrollSpeed = 32f)
+        state.update(FieldVector(0f, -1f), 240f, 140f, 0.05f, scrollSpeed = 32f)
         assertEquals(stopped, state.defenders)
         state.restart()
         assertEquals(1, state.defenders.size)
@@ -111,7 +111,7 @@ class DefenderSpawningTest {
     fun resizingKeepsTheExistingDefenders() {
         val state = arena()
         state.moveToYardsRemaining(60f)
-        state.resize(Size(1200f, 1100f))
+        state.resize(FieldSize(1200f, 1100f))
         assertEquals(5, state.defenders.size)
     }
 }

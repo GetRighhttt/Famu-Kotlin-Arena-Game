@@ -1,7 +1,7 @@
 package com.stefan.neonarena.game.physics
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import com.stefan.neonarena.game.model.FieldVector
+import com.stefan.neonarena.game.model.FieldSize
 import com.stefan.neonarena.game.model.Player
 import kotlin.math.abs
 import kotlin.test.Test
@@ -15,13 +15,13 @@ import kotlin.test.assertTrue
  * @since 2026-11-27
  */
 class PlayerMovementTest {
-    private val arena = Size(800f, 1000f)
-    private val player = Player(position = Offset(400f, 700f), radius = 18f)
+    private val arena = FieldSize(800f, 1000f)
+    private val player = Player(position = FieldVector(400f, 700f), radius = 18f)
 
     @Test
     fun velocityMovesThePlayerByDistancePerSecond() {
-        val moved = player.movedBy(Offset(80f, -120f), 0.5f, arena)
-        assertEquals(Offset(440f, 640f), moved.position)
+        val moved = player.movedBy(FieldVector(80f, -120f), 0.5f, arena)
+        assertEquals(FieldVector(440f, 640f), moved.position)
     }
 
     @Test
@@ -29,7 +29,7 @@ class PlayerMovementTest {
         fun afterOneSecond(frames: Int): Player {
             var result = player
             repeat(frames) {
-                result = result.movedBy(Offset(0f, -120f), 1f / frames, arena)
+                result = result.movedBy(FieldVector(0f, -120f), 1f / frames, arena)
             }
             return result
         }
@@ -40,14 +40,14 @@ class PlayerMovementTest {
 
     @Test
     fun zeroElapsedTimeDoesNotMoveThePlayer() {
-        assertEquals(player, player.movedBy(Offset(0f, -120f), 0f, arena))
+        assertEquals(player, player.movedBy(FieldVector(0f, -120f), 0f, arena))
     }
 
     @Test
     fun runnerStopsOneRadiusFromTheTopEdge() {
-        val nearTop = player.copy(position = Offset(400f, 20f))
-        val moved = nearTop.movedBy(Offset(0f, -120f), 0.05f, arena)
-        assertEquals(Offset(400f, 18f), moved.position)
-        assertEquals(moved, moved.movedBy(Offset(0f, -120f), 0.05f, arena))
+        val nearTop = player.copy(position = FieldVector(400f, 20f))
+        val moved = nearTop.movedBy(FieldVector(0f, -120f), 0.05f, arena)
+        assertEquals(FieldVector(400f, 18f), moved.position)
+        assertEquals(moved, moved.movedBy(FieldVector(0f, -120f), 0.05f, arena))
     }
 }

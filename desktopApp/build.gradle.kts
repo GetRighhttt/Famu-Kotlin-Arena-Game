@@ -29,6 +29,7 @@ kotlin {
             implementation(compose.desktop.currentOs)
         }
         jvmTest.dependencies {
+            implementation(project(":gameCore"))
             implementation(kotlin("test"))
         }
     }
