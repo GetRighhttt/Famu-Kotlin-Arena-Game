@@ -1,19 +1,19 @@
-# Florida Klassic
+# Ospreys vs Boars
 
-Florida Klassic is a football game for Android, iOS, and desktop. Take the
-FAMU runner 100 yards, use jukes and spins to get past Bethune-Cookman, and
-reach the end zone. Easy, Medium, and Hard change how quickly defenders chase
+Ospreys vs Boars is a football game for Android, iOS, and desktop. Take the
+Miami Ospreys 100 yards. Use jukes and spins to get past the Daytona Boars
+and reach the end zone. Both teams are fictional. Easy, Medium, and Hard change how quickly defenders chase
 and how often more join the play.
 
 ## Gameplay preview
 
 <p>
-  <img src="docs/media/iphone-kickoff-title.png" width="225" alt="Florida Klassic title screen with Play and How to play">
-  <img src="docs/media/iphone-drive-home-dark.png" width="225" alt="Difficulty picker in dark mode with Easy selected">
-  <img src="docs/media/iphone-drive-spin.png" width="225" alt="FAMU runner using Spin above the move controls">
+  <img src="docs/media/iphone-kickoff-title.png" width="225" alt="Ospreys vs Boars title screen with Play, How to play, and Privacy Policy">
+  <img src="docs/media/iphone-drive-home-dark.png" width="225" alt="Miami vs Daytona difficulty picker with Easy selected">
+  <img src="docs/media/iphone-gameplay.png" width="225" alt="Miami runner facing two Daytona defenders with Juke and Spin controls">
 </p>
 
-Captured on an iPhone 17 Pro. [Light mode](docs/media/iphone-drive-home-light.png) · [Gameplay video](docs/media/bcu-defender-drive.mp4?raw=true)
+Captured on an iPhone 17 Pro.
 
 ## Controls
 

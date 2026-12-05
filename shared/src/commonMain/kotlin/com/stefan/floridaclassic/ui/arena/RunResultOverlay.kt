@@ -62,7 +62,7 @@ fun RunResultOverlay(
 ) {
     val colors = LocalGameColors.current
     val scored = status == Outcome.Touchdown
-    val teamColor = if (scored) GameColors.arenaSurface else GameColors.bcuMaroon
+    val teamColor = if (scored) GameColors.arenaSurface else GameColors.daytonaMaroon
     val advance = if (scored) onNextDifficulty else null
     Column(
         modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth()

@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.stefan.floridaclassic.resources.Res
-import com.stefan.floridaclassic.resources.end_zone_rattler
+import com.stefan.floridaclassic.resources.osprey_mascot
 import org.jetbrains.compose.resources.imageResource
 import com.stefan.floridaclassic.game.input.TouchState
 import com.stefan.floridaclassic.game.input.touchControls
@@ -63,7 +63,7 @@ fun Arena(
     onNextDifficulty: (() -> Unit)? = null,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val endZoneMark = imageResource(Res.drawable.end_zone_rattler)
+    val endZoneMark = imageResource(Res.drawable.osprey_mascot)
     val fieldLettering = footballFieldLettering()
     val fieldStatus = stringResource(when (state.outcome) {
         Outcome.Tackled -> Res.string.field_stopped

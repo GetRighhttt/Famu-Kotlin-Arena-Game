@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.sp
 import com.stefan.floridaclassic.resources.Res
 import com.stefan.floridaclassic.resources.app_name
 import com.stefan.floridaclassic.resources.defenders_on_field
-import com.stefan.floridaclassic.resources.team_bcu
-import com.stefan.floridaclassic.resources.team_famu
+import com.stefan.floridaclassic.resources.team_daytona
+import com.stefan.floridaclassic.resources.team_miami
 import com.stefan.floridaclassic.resources.yards_remaining_description
 import com.stefan.floridaclassic.resources.yards_remaining_label
 import com.stefan.floridaclassic.ui.music.GameMusicToggle
@@ -49,7 +49,7 @@ internal fun MatchupStrip() {
             for (stripe in 0..2) {
                 val x = size.width * (0.07f + stripe * 0.26f)
                 drawLine(
-                    if (stripe == 0) GameColors.cream else GameColors.famuOrange,
+                    if (stripe == 0) GameColors.cream else GameColors.miamiOrange,
                     Offset(x, size.height * 0.85f), Offset(x + size.width * 0.26f, size.height * 0.15f),
                     strokeWidth = size.width * 0.13f,
                 )
@@ -59,8 +59,8 @@ internal fun MatchupStrip() {
             stringResource(Res.string.app_name), modifier = Modifier.weight(1f),
             style = GameTypography.wordmark.copy(color = GameColors.cream, fontSize = 21.sp),
         )
-        TeamLabel(stringResource(Res.string.team_famu), GameColors.arenaSurface)
-        TeamLabel(stringResource(Res.string.team_bcu), GameColors.bcuMaroon)
+        TeamLabel(stringResource(Res.string.team_miami), GameColors.arenaSurface)
+        TeamLabel(stringResource(Res.string.team_daytona), GameColors.daytonaMaroon)
         GameMusicToggle()
     }
 }
@@ -95,7 +95,7 @@ internal fun DriveStrip(yardsToGoal: Int, defenderCount: Int, difficultyLabel: S
             }
             BasicText(
                 pluralStringResource(Res.plurals.defenders_on_field, defenderCount, defenderCount),
-                style = TextStyle(color = GameColors.bcuGold, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = GameColors.daytonaGold, fontSize = 12.sp, fontWeight = FontWeight.Bold),
             )
         }
         DriveMeter(yardsToGoal)
@@ -137,7 +137,7 @@ private fun DriveMeter(yardsToGoal: Int) {
             val left = Offset(segment * (width + gap), 0f)
             val fill = ((yardsUpfield - segment * 10) / 10f).coerceIn(0f, 1f)
             drawRect(GameColors.rail, left, Size(width, size.height))
-            drawRect(GameColors.famuOrange, left, Size(width * fill, size.height))
+            drawRect(GameColors.miamiOrange, left, Size(width * fill, size.height))
         }
     }
 }

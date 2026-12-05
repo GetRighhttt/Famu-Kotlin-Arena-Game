@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Florida Klassic</string>
-    <string name="title_wordmark">FLORIDA\nKLASSIC</string>
-    <string name="team_famu">FAMU</string>
-    <string name="team_bcu">BCU</string>
+    <string name="app_name">Ospreys vs Boars</string>
+    <string name="title_wordmark">OSPREYS\nVS BOARS</string>
+    <string name="team_miami">MIAMI</string>
+    <string name="team_daytona">DAYTONA</string>
     <string name="versus_compact">VS</string>
     <string name="versus">vs</string>
     <string name="play">Play</string>
     <string name="how_to_play">How to play</string>
+    <string name="privacy_policy">Privacy Policy</string>
     <string name="choose_difficulty">Choose difficulty</string>
     <string name="start_drive">Start drive</string>
     <string name="drive_matchup">%1$s\n%2$s %3$s</string>
@@ -27,18 +28,18 @@
     <string name="back">Back</string>
     <string name="next">Next</string>
     <string name="playbook_runner">Carry the ball</string>
-    <string name="playbook_defense">Dodge the Wildcats</string>
+    <string name="playbook_defense">Dodge the Boars</string>
     <string name="playbook_goal">Cross the goal line</string>
-    <string name="playbook_runner_keyboard">You're FAMU in orange. Use WASD or the arrow keys to steer as the field scrolls.</string>
-    <string name="playbook_runner_touch">You're FAMU in orange. Drag and hold to steer. Drag farther to run faster. Use Juke and Spin to get past defenders.</string>
-    <string name="playbook_defense_instructions">The Wildcats start chasing at your 1-yard line. Higher difficulties bring help sooner. Juke to cut sideways or Spin through a head-on defender. One tackle ends the drive.</string>
-    <string name="playbook_goal_instructions">When the Rattlers end zone comes into view, run across the goal line for a touchdown.</string>
-    <string name="field_end_zone_scoring">RATTLERS!</string>
+    <string name="playbook_runner_keyboard">You carry the ball for the Miami Ospreys in orange. Use WASD or the arrow keys to steer as the field scrolls.</string>
+    <string name="playbook_runner_touch">You carry the ball for the Miami Ospreys in orange. Drag and hold to steer. Drag farther to run faster. Use Juke and Spin to get past defenders.</string>
+    <string name="playbook_defense_instructions">The Daytona Boars start chasing at your 1-yard line. Higher difficulties bring help sooner. Juke to cut sideways or Spin through a head-on defender. One tackle ends the drive.</string>
+    <string name="playbook_goal_instructions">When the Miami end zone comes into view, run across the goal line for a touchdown.</string>
+    <string name="field_end_zone_scoring">OSPREYS!</string>
     <string name="field_end_zone_start">START</string>
     <string name="field_midfield">ORLANDO</string>
     <plurals name="field_description">
-        <item quantity="one">Football field with a FAMU runner and %1$d BCU defender. %2$s</item>
-        <item quantity="other">Football field with a FAMU runner and %1$d BCU defenders. %2$s</item>
+        <item quantity="one">Football field with a Miami runner and %1$d Daytona defender. %2$s</item>
+        <item quantity="other">Football field with a Miami runner and %1$d Daytona defenders. %2$s</item>
     </plurals>
     <string name="field_stopped">Run stopped after a tackle.</string>
     <string name="field_completed">Touchdown. Run completed.</string>
@@ -64,11 +65,11 @@
     <string name="move_last_used">Last used, ready</string>
     <string name="move_ready">Ready</string>
     <string name="move_waiting">Available after the current move</string>
-    <string name="result_offense">FAMU  /  OFFENSE</string>
-    <string name="result_defense">BCU  /  DEFENSE</string>
+    <string name="result_offense">MIAMI  /  OFFENSE</string>
+    <string name="result_defense">DAYTONA  /  DEFENSE</string>
     <string name="result_touchdown">Touchdown!</string>
     <string name="result_tackled">Tackled</string>
-    <string name="result_end_zone">The Rattlers reached the end zone.</string>
+    <string name="result_end_zone">The Ospreys reached the end zone.</string>
     <plurals name="result_yards_short">
         <item quantity="one">%1$d yard short of the end zone.</item>
         <item quantity="other">%1$d yards short of the end zone.</item>

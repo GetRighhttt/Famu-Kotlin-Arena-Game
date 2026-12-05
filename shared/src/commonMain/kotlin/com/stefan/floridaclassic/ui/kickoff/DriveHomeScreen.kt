@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stefan.floridaclassic.game.model.DriveDifficulty
 import com.stefan.floridaclassic.resources.Res
-import com.stefan.floridaclassic.resources.end_zone_rattler
+import com.stefan.floridaclassic.resources.osprey_mascot
 import com.stefan.floridaclassic.ui.music.GameMusicToggle
 import com.stefan.floridaclassic.ui.music.LocalGameMusic
 import com.stefan.floridaclassic.ui.theme.GameColorScheme
@@ -64,8 +64,8 @@ import com.stefan.floridaclassic.resources.drive_length
 import com.stefan.floridaclassic.resources.drive_matchup
 import com.stefan.floridaclassic.resources.how_to_play
 import com.stefan.floridaclassic.resources.start_drive
-import com.stefan.floridaclassic.resources.team_bcu
-import com.stefan.floridaclassic.resources.team_famu
+import com.stefan.floridaclassic.resources.team_daytona
+import com.stefan.floridaclassic.resources.team_miami
 import com.stefan.floridaclassic.resources.versus
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -146,7 +146,7 @@ private fun MatchupPanel(
 ) {
     val versus = stringResource(Res.string.versus)
     val matchup = stringResource(
-        Res.string.drive_matchup, stringResource(Res.string.team_famu), versus, stringResource(Res.string.team_bcu),
+        Res.string.drive_matchup, stringResource(Res.string.team_miami), versus, stringResource(Res.string.team_daytona),
     )
     val versusStart = matchup.indexOf(versus).takeIf { versus.isNotBlank() }
     val mascotSize = when {
@@ -182,7 +182,7 @@ private fun MatchupPanel(
                         buildAnnotatedString {
                             append(matchup)
                             if (versusStart != null && versusStart >= 0) {
-                                addStyle(SpanStyle(color = GameColors.famuOrange), versusStart, versusStart + versus.length)
+                                addStyle(SpanStyle(color = GameColors.miamiOrange), versusStart, versusStart + versus.length)
                             }
                         },
                         style = TextStyle(
@@ -199,7 +199,7 @@ private fun MatchupPanel(
                         ),
                     )
                 }
-                RattlerMascot(Modifier.weight(0.95f).height(mascotSize))
+                OspreyMascot(Modifier.weight(0.95f).height(mascotSize))
             }
         }
         Row(
@@ -220,16 +220,16 @@ private fun MatchupPanel(
 }
 
 @Composable
-private fun RattlerMascot(modifier: Modifier) {
-    val pulse = rememberInfiniteTransition(label = "Rattler")
+private fun OspreyMascot(modifier: Modifier) {
+    val pulse = rememberInfiniteTransition(label = "Osprey")
     val scale by pulse.animateFloat(
         initialValue = 1f,
         targetValue = 1.065f,
         animationSpec = infiniteRepeatable(tween(2700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "Rattler scale",
+        label = "Osprey scale",
     )
     Image(
-        painter = painterResource(Res.drawable.end_zone_rattler),
+        painter = painterResource(Res.drawable.osprey_mascot),
         contentDescription = null,
         modifier = modifier.graphicsLayer {
             // The source image has transparent padding around the mascot.
@@ -262,14 +262,14 @@ private fun RushPreview(selected: DriveDifficultyUi, modifier: Modifier) {
             val x = runner.x + (startX - runner.x) * tick / 5f
             drawLine(lane, Offset(x, center.y - 8.dp.toPx()), Offset(x, center.y + 8.dp.toPx()))
         }
-        drawCircle(GameColors.famuOrange, 4.dp.toPx(), runner)
-        drawCircle(GameColors.famuOrange.copy(alpha = 0.55f), 7.dp.toPx(), runner, style = Stroke(1.dp.toPx()))
+        drawCircle(GameColors.miamiOrange, 4.dp.toPx(), runner)
+        drawCircle(GameColors.miamiOrange.copy(alpha = 0.55f), 7.dp.toPx(), runner, style = Stroke(1.dp.toPx()))
         val defenderX = startX + (finishX - startX) * progress
         repeat(selected.startingDefenders) { index ->
             val laneOffset = (index - (selected.startingDefenders - 1) / 2f) * 14.dp.toPx()
             val point = Offset(defenderX, center.y + laneOffset)
-            drawLine(GameColors.bcuGold.copy(alpha = 0.55f), point, point + Offset(8.dp.toPx(), 0f), 1.dp.toPx())
-            drawCircle(GameColors.bcuGold, 3.dp.toPx(), point)
+            drawLine(GameColors.daytonaGold.copy(alpha = 0.55f), point, point + Offset(8.dp.toPx(), 0f), 1.dp.toPx())
+            drawCircle(GameColors.daytonaGold, 3.dp.toPx(), point)
         }
     }
 }
@@ -380,7 +380,7 @@ private fun PressureMeter(pressure: Int, selected: Boolean, colors: GameColorSch
 private fun StartDriveAction(onStart: () -> Unit, modifier: Modifier) {
     val ink = GameColors.background
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(GameColors.famuOrange)
+        modifier.clip(RoundedCornerShape(12.dp)).background(GameColors.miamiOrange)
             .clickable(role = Role.Button, onClick = onStart)
             .heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
