@@ -1,8 +1,8 @@
-# Florida Klassic privacy policy
+# Ospreys vs Boars privacy policy
 
 Effective December 5, 2026
 
-Florida Klassic is an offline football game published by Stefan Bayne. The game
+Ospreys vs Boars is an offline football game published by Stefan Bayne. The game
 does not collect or share personal data. It has no accounts, ads, analytics,
 or tracking. Gameplay runs on your device.
 
