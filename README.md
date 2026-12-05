@@ -40,8 +40,8 @@ or How to play for three full-screen lessons on steering, defenders, and scoring
 Try again starts a fresh drive from the result screen.
 
 The [stadium tunnel artwork](shared/src/commonMain/composeResources/drawable/stadium_tunnel.jpg)
-ships as a shared Compose resource. The title screen animates its scale on a
-graphics layer while the buttons stay in place.
+ships as a shared Compose resource. A three-second pullback reveals the full
+image while Play and How to play stay available.
 
 <details>
 <summary>Stadium artwork prompt</summary>

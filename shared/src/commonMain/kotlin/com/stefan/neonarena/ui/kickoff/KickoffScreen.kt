@@ -1,6 +1,7 @@
 package com.stefan.neonarena.ui.kickoff
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -37,12 +39,15 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Gives the player a place to start a drive or open the playbook.
- * The tunnel image moves on its own graphics layer so the buttons stay still.
+ * The artwork pulls back to its fitted size on a graphics layer while the
+ * title and buttons stay in place.
  */
 @Composable
 internal fun KickoffScreen(onPlay: () -> Unit, onPlaybook: () -> Unit) {
-    val tunnelScale = remember { Animatable(1f) }
-    LaunchedEffect(Unit) { tunnelScale.animateTo(1.07f, tween(durationMillis = 1400)) }
+    val tunnelScale = remember { Animatable(1.16f) }
+    LaunchedEffect(Unit) {
+        tunnelScale.animateTo(1f, tween(durationMillis = 3000, easing = FastOutSlowInEasing))
+    }
     val shadow = GameColors.background
 
     BoxWithConstraints(Modifier.fillMaxSize().background(shadow).clipToBounds()) {
@@ -61,17 +66,18 @@ internal fun KickoffScreen(onPlay: () -> Unit, onPlaybook: () -> Unit) {
                 .clipToBounds().graphicsLayer {
                     scaleX = tunnelScale.value
                     scaleY = tunnelScale.value
+                    transformOrigin = TransformOrigin(if (wide) 1f else 0.5f, 0f)
                 },
-            contentScale = ContentScale.Crop,
-            alignment = if (wide) Alignment.TopCenter else Alignment.Center,
+            contentScale = ContentScale.Fit,
+            alignment = if (wide) Alignment.CenterEnd else Alignment.TopCenter,
         )
         Box(Modifier.matchParentSize().background(
             if (wide) Brush.horizontalGradient(
                 0.24f to shadow, 0.49f to shadow.copy(alpha = 0.74f),
                 0.70f to Color.Transparent,
             ) else Brush.verticalGradient(
-                0.40f to Color.Transparent, 0.65f to shadow.copy(alpha = 0.72f),
-                0.95f to shadow,
+                0.35f to Color.Transparent, 0.61f to shadow.copy(alpha = 0.88f),
+                0.78f to shadow,
             ),
         ))
         Column(
