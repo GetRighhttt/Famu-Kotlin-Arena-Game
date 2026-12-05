@@ -5,15 +5,14 @@ import com.stefan.neonarena.game.model.FieldVector
 import com.stefan.neonarena.game.model.RunnerMove
 
 /**
- * Keeps move phases and cooldowns on the simulation clock. The arena only
- * advances this clock during play, so a paused or stopped drive spends no time.
+ * Runs one move at a time. Recovering returns control to the next move input
+ * as soon as the current animation and its contact window have finished.
  *
  * @author Stefan Bayne
  * @since 2026-12-05
  */
 internal class RunnerMoves {
     private var now = 0.0
-    private val readyAt = DoubleArray(RunnerMove.entries.size)
     private var move: RunnerMove? = null
     private var startedAt = 0.0
     private var hitUsed = false
@@ -31,18 +30,12 @@ internal class RunnerMoves {
         hitUsed = true
     }
 
-    fun cooldownSeconds(move: RunnerMove): Float {
-        val remaining = readyAt[move.cooldownKey.ordinal] - now
-        return if (remaining <= epsilon) 0f else remaining.toFloat()
-    }
-
     fun tryStart(request: RunnerMove, steering: FieldVector): Boolean {
-        if (move != null || cooldownSeconds(request) > 0f) return false
+        if (move != null) return false
         move = request
         startedAt = now
         heading = request.heading(steering)
         hitUsed = false
-        readyAt[request.cooldownKey.ordinal] = now + 3.0
         return true
     }
 
@@ -84,7 +77,6 @@ internal class RunnerMoves {
 
     fun reset() {
         now = 0.0
-        readyAt.fill(0.0)
         move = null
         heading = FieldVector.Zero
         hitUsed = false

@@ -113,7 +113,6 @@ fun Arena(
         if (onMove != null) {
             RunnerMoveControls(
                 activeMove = state.activeMove,
-                cooldownSeconds = { state.moveCooldowns[it] ?: 0f },
                 enabled = state.isRunning,
                 onMove = onMove,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),

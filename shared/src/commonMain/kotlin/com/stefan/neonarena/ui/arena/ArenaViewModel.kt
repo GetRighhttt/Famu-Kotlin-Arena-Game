@@ -26,7 +26,7 @@ internal class ArenaViewModel(
     private val defenderSpeed: Float,
     private val scrollSpeed: Float,
 ) {
-    private val arena = ArenaState(playerRadius)
+    private val arena = ArenaState(playerRadius, openingDelaySeconds = 0.55)
 
     var uiState by mutableStateOf(arena.toArenaUiState())
         private set
@@ -73,7 +73,6 @@ fun ArenaState.toArenaUiState(): ArenaUiState = ArenaUiState(
     cameraOffsetY = camera.offsetY,
     activeMove = activeMove?.move?.toUi(),
     moveProgress = activeMove?.progress ?: 0f,
-    moveCooldowns = RunnerMoveUi.entries.associateWith { moveCooldownSeconds(it.toDomain()) },
     defenderKnockbackProgress = knockedBackDefenderIndices.associateWith { knockbackProgress(it) ?: 0f },
 )
 
