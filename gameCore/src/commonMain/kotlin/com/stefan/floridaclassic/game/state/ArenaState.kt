@@ -32,9 +32,11 @@ class ArenaState(
     private val defendersPerWave: Int = 1,
     private val yardsBetweenWaves: Int = 15,
     private val singleDefenderSidelines: Boolean = false,
+    private val startingDefenders: Int = defendersPerWave,
 ) {
     init {
         require(defendersPerWave in 1..2)
+        require(startingDefenders in 1..2)
         require(yardsBetweenWaves in 1..100)
     }
 
@@ -103,7 +105,7 @@ class ArenaState(
             playerRadius,
         )).withinViewport()
         defenders = if (defenders.isEmpty()) {
-            val lanes = if (defendersPerWave == 2) listOf(0.22f, 0.78f) else listOf(0.5f)
+            val lanes = if (startingDefenders == 2) listOf(0.22f, 0.78f) else listOf(0.5f)
             lanes.map { x ->
                 Player(camera.screenToWorld(FieldVector(bounds.width * x, bounds.height * 0.15f)), playerRadius)
                     .constrainedTo(camera.fieldSize)
@@ -124,10 +126,7 @@ class ArenaState(
         return visible.copy(position = camera.screenToWorld(visible.position))
     }
 
-    /**
-     * Accepts a world position. App converts a local tap with screenToWorld first,
-     * so tapping at screen y = 100 with a camera offset of 1200 targets world y = 1300.
-     */
+    /** Places the runner in world coordinates for checkpoints and simulation tests. */
     fun movePlayerTo(position: FieldVector) {
         if (!isRunning) return
         val runner = player?.copy(position = position)?.withinViewport() ?: return
@@ -287,7 +286,7 @@ class ArenaState(
         val milestones = (yardsBetweenWaves until 100 step yardsBetweenWaves).count { yardsGained ->
             leadingEdge <= camera.worldYAtYardsToGoal((100 - yardsGained).toFloat())
         }
-        val wavesAlreadyHere = defenders.size / defendersPerWave - 1
+        val wavesAlreadyHere = (defenders.size - startingDefenders) / defendersPerWave
         for (wave in wavesAlreadyHere until milestones) {
             defenders = defenders + reinforcementWave(wave, runner)
         }

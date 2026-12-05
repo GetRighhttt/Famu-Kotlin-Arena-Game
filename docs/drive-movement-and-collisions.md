@@ -1,35 +1,24 @@
 # Drive movement and collisions
 
-Hold a drag to keep steering. Swipe and lift quickly to fling the runner in the
-direction your finger was moving. A slow release outside the dead zone coasts
-briefly in the drag direction. Both gestures
-take place on the field, so you can still tap a move with your other thumb.
+Drag and hold on the field to steer. Drag farther for more speed, or
+bring your finger back to where the drag began to stop. Release to stop, or
+flick and lift quickly for a short glide. Use Juke for a fast sideways cut
+and Spin to break through a head-on defender.
 
 ## From touch to movement
 
-A drag measures **displacement** from where your finger first touched. The
-finger can sit still away from that point and the runner keeps moving. Inside
-the dead zone around the starting point, the runner stays still on screen as
-the field scrolls.
+The game uses the first touch as the drag's center. Steering starts when the
+pointer moves more than 6 dp from that point. Steering speed builds as the drag
+moves farther out, reaching its 275 dp per second limit at 68 dp. The game eases
+toward the new speed and direction each frame. At full speed on a clear field,
+centering the drag or releasing slowly takes about a tenth of a second and
+about 6 dp to settle.
 
-A fling measures **velocity** from recent pointer positions. A finger traveling
-24 pixels in 40 milliseconds is moving at approximately 600 pixels per second.
-That value describes the gesture. The game uses it to choose a direction and
-a starting speed. A fast fling needs at least 420 dp per second, with finger
-motion in the last 50 ms. From that threshold up to 1,200 dp per second, the
-runner's starting speed rises from 0.8 to 1.6 times normal running speed.
-Momentum fades to zero over 440 ms, which gives about 46 to 92 dp of travel on
-a clear field at the current 260 dp per second running speed. A slow release
-outside the dead zone coasts about 6 dp over 160 ms. Touch the field again
-or start keyboard steering to cancel the remaining motion.
-
-Each frame spends only its share of the fling. In the simple case of constant
-speed, distance is speed multiplied by elapsed seconds. During a linear
-slowdown, multiply the average of the start and end speeds by the time spent
-moving. This gives two short updates about the same travel as one long update.
-For example, slowing from 300 pixels per second to 200 over 40 milliseconds
-covers 10 pixels. Splitting that interval at 250 pixels per second gives
-5.5 pixels, then 4.5 pixels.
+A flick uses the finger's recent direction and speed when it leaves the
+screen. It needs a drag of at least 24 dp and a release speed of at least
+680 dp per second. The glide fades over about a quarter of a second and adds
+roughly 33 dp at the high end when starting from rest. Tap the field again
+or steer with the keyboard to cancel the glide.
 
 Start with the gesture and release handling, then follow the resulting steering
 input into the game loop. [TouchInput.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchInput.kt) · [TouchState.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/game/input/TouchState.kt) · [App.kt](../shared/src/commonMain/kotlin/com/stefan/floridaclassic/App.kt)
@@ -140,9 +129,8 @@ engine’s current positions and radii throughout the animation. [ArenaUiState.k
 - Spin past closely spaced defenders. Compare that with a drive
   where the defenders have room between them. Predict which defenders will
   actually touch before looking at the result.
-- Fling across a clear part of the field, then drag in the same direction and
-  hold. Watch what changes at release and whether touching down again stops
-  the remaining motion.
+- Try a small held drag, then a farther one. Return to the center and watch
+  the runner settle. Compare that stop with a quick flick and release.
 - In the collision example above, move the defender 40 pixels to the side.
   The relative path now passes 40 pixels from the runner's center. Predict
   the result for two 18-pixel circles before checking the math.

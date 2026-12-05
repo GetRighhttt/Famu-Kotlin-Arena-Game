@@ -13,9 +13,9 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalWindowInfo
 
 /**
- * Tracks one steering finger from down to up. A drag consumes movement past
- * touch slop so it does not also count as a field tap. A fast release can fling.
- * Mouse drags steer while held. Focus loss and disposal clear touch input.
+ * Tracks one steering finger or mouse pointer from down to up. Steering starts
+ * beyond the game's dead zone, and a fast touch release can fling.
+ * Mouse drags track movement through release. Focus loss and disposal clear input.
  *
  * @author Stefan Bayne
  * @since 2026-11-27
@@ -33,7 +33,7 @@ fun Modifier.touchControls(state: TouchState): Modifier {
     return pointerInput(state) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            state.cancelFling()
+            state.stopMotion()
             val tracker = FlingVelocityTracker()
             tracker.addSample(down.uptimeMillis, down.position)
             var dragging = false
@@ -49,16 +49,18 @@ fun Modifier.touchControls(state: TouchState): Modifier {
                 }
                 if (!change.pressed) {
                     if (dragging) {
-                        if (down.type == PointerType.Touch) {
-                            state.release(tracker.velocityAtRelease(change.uptimeMillis))
+                        state.dragTo(change.position)
+                        val velocity = if (down.type == PointerType.Touch) {
+                            tracker.velocityAtRelease(change.uptimeMillis)
                         } else {
-                            state.clear()
+                            Offset.Zero
                         }
+                        state.release(velocity)
                         change.consume()
                     }
                     break
                 }
-                if (!dragging && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                if (!dragging && (change.position - down.position).getDistance() > state.deadZone) {
                     dragging = true
                     state.start(down.position)
                 }

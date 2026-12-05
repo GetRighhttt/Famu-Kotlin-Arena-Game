@@ -15,6 +15,8 @@ import com.stefan.floridaclassic.game.state.ArenaState
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.ceil
+import org.jetbrains.compose.resources.StringResource
+import com.stefan.floridaclassic.ui.difficultyLabelResource
 
 /**
  * Applies drive actions to the Kotlin engine and publishes a new render snapshot.
@@ -38,18 +40,14 @@ internal class ArenaViewModel(
         defendersPerWave = difficulty.defendersPerWave,
         yardsBetweenWaves = difficulty.yardsBetweenWaves,
         singleDefenderSidelines = difficulty.singleDefenderSidelines,
+        startingDefenders = DriveDifficulty.STARTING_DEFENDERS,
     )
 
-    var uiState by mutableStateOf(arena.toArenaUiState(difficultyLabel = difficulty.name))
+    var uiState by mutableStateOf(arena.toArenaUiState(difficultyLabel = difficulty.difficultyLabelResource))
         private set
 
     fun resize(bounds: Size) {
         arena.resize(FieldSize(bounds.width, bounds.height))
-        publishFrame()
-    }
-
-    fun tap(position: Offset) {
-        arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(position.x, position.y)))
         publishFrame()
     }
 
@@ -68,14 +66,14 @@ internal class ArenaViewModel(
     }
 
     private fun publishFrame(lastUsedMove: RunnerMoveUi? = uiState.lastUsedMove) {
-        uiState = arena.toArenaUiState(lastUsedMove, difficultyLabel = difficulty.name)
+        uiState = arena.toArenaUiState(lastUsedMove, difficultyLabel = difficulty.difficultyLabelResource)
     }
 }
 
 /** Copies the mutable camera and game state into the values needed for one frame. */
 fun ArenaState.toArenaUiState(
     lastUsedMove: RunnerMoveUi? = null,
-    difficultyLabel: String? = null,
+    difficultyLabel: StringResource? = null,
 ): ArenaUiState = ArenaUiState(
     player = player?.toPlayerUi(),
     defenders = defenders.map { it.toPlayerUi() },

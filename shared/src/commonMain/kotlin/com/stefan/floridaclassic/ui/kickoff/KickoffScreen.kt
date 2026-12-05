@@ -32,13 +32,21 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stefan.floridaclassic.resources.Res
 import com.stefan.floridaclassic.resources.stadium_tunnel
+import com.stefan.floridaclassic.ui.music.GameMusicToggle
 import com.stefan.floridaclassic.ui.theme.GameColors
+import com.stefan.floridaclassic.ui.theme.GameTypography
 import org.jetbrains.compose.resources.painterResource
+import com.stefan.floridaclassic.resources.how_to_play
+import com.stefan.floridaclassic.resources.play
+import com.stefan.floridaclassic.resources.team_bcu
+import com.stefan.floridaclassic.resources.team_famu
+import com.stefan.floridaclassic.resources.versus_compact
+import org.jetbrains.compose.resources.stringResource
+import com.stefan.floridaclassic.resources.title_wordmark
 
 /**
  * Gives the player a place to start a drive or open the playbook.
@@ -52,6 +60,8 @@ internal fun KickoffScreen(onPlay: () -> Unit, onPlaybook: () -> Unit) {
         tunnelScale.animateTo(1f, tween(durationMillis = 3000, easing = FastOutSlowInEasing))
     }
     val shadow = GameColors.background
+    val wordmark = stringResource(Res.string.title_wordmark)
+    val accentStart = wordmark.indexOf('\n') + 1
 
     BoxWithConstraints(Modifier.fillMaxSize().background(shadow).clipToBounds()) {
         val wide = maxWidth >= 600.dp && maxWidth > maxHeight
@@ -90,17 +100,24 @@ internal fun KickoffScreen(onPlay: () -> Unit, onPlaybook: () -> Unit) {
                 .padding(horizontal = if (wide) 38.dp else 24.dp, vertical = if (wide) 18.dp else 26.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BasicText("FAMU", Modifier.background(GameColors.arenaSurface).padding(horizontal = 8.dp, vertical = 4.dp),
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(stringResource(Res.string.team_famu), Modifier.background(GameColors.arenaSurface).padding(horizontal = 8.dp, vertical = 4.dp),
                     style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Black, fontSize = 13.sp))
-                BasicText("VS", style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Bold, fontSize = 12.sp))
-                BasicText("BCU", Modifier.background(GameColors.bcuMaroon).padding(horizontal = 8.dp, vertical = 4.dp),
+                BasicText(stringResource(Res.string.versus_compact), style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Bold, fontSize = 12.sp))
+                BasicText(stringResource(Res.string.team_bcu), Modifier.background(GameColors.bcuMaroon).padding(horizontal = 8.dp, vertical = 4.dp),
                     style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Black, fontSize = 13.sp))
+                GameMusicToggle()
             }
             BasicText(
                 buildAnnotatedString {
-                    append("FLORIDA\n")
-                    withStyle(SpanStyle(color = GameColors.famuOrange)) { append("KLASSIC") }
+                    append(wordmark)
+                    if (accentStart > 0 && accentStart < wordmark.length) {
+                        addStyle(SpanStyle(color = GameColors.famuOrange), accentStart, wordmark.length)
+                    }
                 },
                 modifier = Modifier.semantics { heading() },
                 style = TextStyle(
@@ -109,8 +126,8 @@ internal fun KickoffScreen(onPlay: () -> Unit, onPlaybook: () -> Unit) {
                 ),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                KickoffButton("Play", onPlay, Modifier.weight(1f))
-                KickoffButton("How to play", onPlaybook, primary = false)
+                KickoffButton(stringResource(Res.string.play), onPlay, Modifier.weight(1f))
+                KickoffButton(stringResource(Res.string.how_to_play), onPlaybook, primary = false)
             }
         }
     }
@@ -129,6 +146,6 @@ internal fun KickoffButton(label: String, onClick: () -> Unit, modifier: Modifie
             .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(label, style = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold))
+        BasicText(label, style = GameTypography.action.copy(color = ink))
     }
 }

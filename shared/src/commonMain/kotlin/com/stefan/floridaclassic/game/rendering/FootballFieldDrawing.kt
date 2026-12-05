@@ -22,6 +22,12 @@ import com.stefan.floridaclassic.ui.theme.GameColors
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import androidx.compose.runtime.Composable
+import com.stefan.floridaclassic.resources.Res
+import com.stefan.floridaclassic.resources.field_end_zone_scoring
+import com.stefan.floridaclassic.resources.field_end_zone_start
+import com.stefan.floridaclassic.resources.field_midfield
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Draws the world-sized field, numbered yard lines, one-yard hash marks, end-zone lettering, and goalposts.
@@ -40,6 +46,7 @@ fun DrawScope.drawFootballField(
     fieldSize: Size,
     endZoneHeight: Float,
     textMeasurer: TextMeasurer,
+    lettering: FootballFieldLettering,
     visibleTop: Float? = null,
     endZoneMark: ImageBitmap? = null,
 ) {
@@ -53,9 +60,9 @@ fun DrawScope.drawFootballField(
         )
     }
     val endZoneSize = Size(fieldSize.width, endZoneHeight)
-    drawEndZone(endZoneSize, textMeasurer, endZoneMark, scoring = true)
+    drawEndZone(endZoneSize, textMeasurer, endZoneMark, lettering.scoringEndZone, scoring = true)
     translate(top = fieldSize.height - endZoneHeight) {
-        drawEndZone(endZoneSize, textMeasurer, endZoneMark, scoring = false)
+        drawEndZone(endZoneSize, textMeasurer, endZoneMark, lettering.startingEndZone, scoring = false)
     }
     for (line in 0..10) {
         val y = endZoneHeight + sectionHeight * line
@@ -115,11 +122,27 @@ fun DrawScope.drawFootballField(
             drawText(text, topLeft = Offset(x, y))
         }
     }
-    drawMidfieldEmblem(fieldSize, sectionHeight, textMeasurer)
+    drawMidfieldEmblem(fieldSize, sectionHeight, textMeasurer, lettering.midfield)
 }
 
+data class FootballFieldLettering(val scoringEndZone: String, val startingEndZone: String, val midfield: String)
+
+/** Resolves field paint in composition before the canvas draw pass. */
+@Composable
+fun footballFieldLettering(): FootballFieldLettering = FootballFieldLettering(
+    scoringEndZone = stringResource(Res.string.field_end_zone_scoring),
+    startingEndZone = stringResource(Res.string.field_end_zone_start),
+    midfield = stringResource(Res.string.field_midfield),
+)
+
 /** Paint the scoring end orange and leave open green turf behind the runner at kickoff. */
-private fun DrawScope.drawEndZone(zone: Size, textMeasurer: TextMeasurer, mark: ImageBitmap?, scoring: Boolean) {
+private fun DrawScope.drawEndZone(
+    zone: Size,
+    textMeasurer: TextMeasurer,
+    mark: ImageBitmap?,
+    label: String,
+    scoring: Boolean,
+) {
     if (zone.height <= 0f) return
     val top = if (scoring) GameColors.endZoneDeepOrange else GameColors.endZoneDeepGreen
     val bottom = if (scoring) GameColors.famuOrange else GameColors.endZoneBrightGreen
@@ -163,7 +186,7 @@ private fun DrawScope.drawEndZone(zone: Size, textMeasurer: TextMeasurer, mark: 
     val fontSize = if (scoring) minOf(44.dp.toPx(), zone.height * 0.42f, zone.width * 0.095f)
         else minOf(25.dp.toPx(), zone.height * 0.44f, zone.width * 0.06f)
     val lettering = textMeasurer.measure(
-        if (scoring) "RATTLERS!" else "START",
+        label,
         style = TextStyle(
             color = if (scoring) GameColors.background else GameColors.cream,
             fontSize = fontSize.toSp(),
@@ -179,7 +202,7 @@ private fun DrawScope.drawEndZone(zone: Size, textMeasurer: TextMeasurer, mark: 
     drawText(lettering, topLeft = center - Offset(lettering.size.width / 2f, lettering.size.height / 2f))
 }
 
-private fun DrawScope.drawMidfieldEmblem(field: Size, sectionHeight: Float, textMeasurer: TextMeasurer) {
+private fun DrawScope.drawMidfieldEmblem(field: Size, sectionHeight: Float, textMeasurer: TextMeasurer, label: String) {
     val halfWidth = minOf(70.dp.toPx(), field.width * 0.23f, sectionHeight * 0.68f)
     if (halfWidth <= 0f) return
     translate(field.width / 2f, field.height / 2f) {
@@ -193,7 +216,7 @@ private fun DrawScope.drawMidfieldEmblem(field: Size, sectionHeight: Float, text
         }
         drawPath(diamond, GameColors.background)
         drawPath(diamond, GameColors.famuOrange, style = Stroke(width = halfWidth * 0.035f))
-        val lettering = textMeasurer.measure("ORLANDO", style = TextStyle(
+        val lettering = textMeasurer.measure(label, style = TextStyle(
             color = GameColors.cream, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
             fontSize = (halfWidth * 0.24f).toSp(),
         ))

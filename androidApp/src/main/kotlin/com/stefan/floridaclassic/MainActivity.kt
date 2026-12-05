@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 
 /**
  * Starts the Android app and displays the shared Compose screen.
@@ -18,8 +19,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val systemBars = WindowCompat.getInsetsController(window, window.decorView)
         setContent {
-            App()
+            App(onDarkSystemBarIcons = { useDarkIcons ->
+                systemBars.isAppearanceLightStatusBars = useDarkIcons
+                systemBars.isAppearanceLightNavigationBars = useDarkIcons
+            })
         }
     }
 }

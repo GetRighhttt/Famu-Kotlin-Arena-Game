@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.stefan.floridaclassic.ui.arena.ArenaUiState.Outcome
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
@@ -31,13 +30,19 @@ import androidx.compose.ui.unit.toSize
 import com.stefan.floridaclassic.resources.Res
 import com.stefan.floridaclassic.resources.end_zone_rattler
 import org.jetbrains.compose.resources.imageResource
-import com.stefan.floridaclassic.game.input.onArenaTap
 import com.stefan.floridaclassic.game.input.TouchState
 import com.stefan.floridaclassic.game.input.touchControls
 import com.stefan.floridaclassic.game.rendering.drawDefender
 import com.stefan.floridaclassic.game.rendering.drawFootballField
 import com.stefan.floridaclassic.game.rendering.drawPlayer
 import com.stefan.floridaclassic.ui.theme.GameColors
+import com.stefan.floridaclassic.resources.field_completed
+import com.stefan.floridaclassic.resources.field_description
+import com.stefan.floridaclassic.resources.field_steering
+import com.stefan.floridaclassic.resources.field_stopped
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import com.stefan.floridaclassic.game.rendering.footballFieldLettering
 
 /**
  * Translates world drawings through the camera and overlays a stopped-run result.
@@ -52,7 +57,6 @@ fun Arena(
     touchState: TouchState,
     onRestart: () -> Unit,
     onArenaSizeChanged: (Size) -> Unit,
-    onTap: (Offset, Size) -> Unit,
     modifier: Modifier = Modifier,
     onMove: ((RunnerMoveUi) -> Unit)? = null,
     onHome: (() -> Unit)? = null,
@@ -60,6 +64,15 @@ fun Arena(
 ) {
     val textMeasurer = rememberTextMeasurer()
     val endZoneMark = imageResource(Res.drawable.end_zone_rattler)
+    val fieldLettering = footballFieldLettering()
+    val fieldStatus = stringResource(when (state.outcome) {
+        Outcome.Tackled -> Res.string.field_stopped
+        Outcome.Touchdown -> Res.string.field_completed
+        null -> Res.string.field_steering
+    })
+    val fieldDescription = pluralStringResource(
+        Res.plurals.field_description, state.defenders.size, state.defenders.size, fieldStatus,
+    )
     val tackle = remember(state.outcome) { Animatable(0f) }
     LaunchedEffect(state.outcome) {
         if (state.outcome == Outcome.Tackled) tackle.animateTo(1f, tween(durationMillis = 220))
@@ -77,19 +90,14 @@ fun Arena(
                     .border(1.dp, GameColors.rail)
                     .clipToBounds()
                     .onSizeChanged { onArenaSizeChanged(it.toSize()) }
-                    .then(if (state.isRunning) Modifier.onArenaTap(onTap).touchControls(touchState) else Modifier)
+                    .then(if (state.isRunning) Modifier.touchControls(touchState) else Modifier)
                     .semantics {
-                        contentDescription = "Football field with a FAMU runner and ${state.defenders.size} BCU defenders. " +
-                            when (state.outcome) {
-                                Outcome.Tackled -> "Run stopped after a tackle."
-                                Outcome.Touchdown -> "Touchdown. Run completed."
-                                null -> "Drag or use WASD or arrow keys to steer on the scrolling field."
-                            }
+                        contentDescription = fieldDescription
                     },
             ) {
                 translate(top = -state.cameraOffsetY) {
                     drawFootballField(
-                        state.fieldSize, state.endZoneHeight, textMeasurer,
+                        state.fieldSize, state.endZoneHeight, textMeasurer, fieldLettering,
                         visibleTop = state.cameraOffsetY, endZoneMark = endZoneMark,
                     )
                     state.defenders.forEachIndexed { index, defender ->

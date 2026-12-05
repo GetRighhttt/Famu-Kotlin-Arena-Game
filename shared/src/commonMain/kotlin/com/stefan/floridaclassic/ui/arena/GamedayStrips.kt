@@ -10,12 +10,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stefan.floridaclassic.resources.Res
+import com.stefan.floridaclassic.resources.app_name
+import com.stefan.floridaclassic.resources.defenders_on_field
+import com.stefan.floridaclassic.resources.team_bcu
+import com.stefan.floridaclassic.resources.team_famu
+import com.stefan.floridaclassic.resources.yards_remaining_description
+import com.stefan.floridaclassic.resources.yards_remaining_label
+import com.stefan.floridaclassic.ui.music.GameMusicToggle
 import com.stefan.floridaclassic.ui.theme.GameColors
+import com.stefan.floridaclassic.ui.theme.GameTypography
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Keeps the matchup and distance to the goal in screen coordinates while the field scrolls.
@@ -41,11 +56,12 @@ internal fun MatchupStrip() {
             }
         }
         BasicText(
-            "Florida Klassic", modifier = Modifier.weight(1f),
-            style = TextStyle(color = GameColors.cream, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = 21.sp),
+            stringResource(Res.string.app_name), modifier = Modifier.weight(1f),
+            style = GameTypography.wordmark.copy(color = GameColors.cream, fontSize = 21.sp),
         )
-        TeamLabel("FAMU", GameColors.arenaSurface)
-        TeamLabel("BCU", GameColors.bcuMaroon)
+        TeamLabel(stringResource(Res.string.team_famu), GameColors.arenaSurface)
+        TeamLabel(stringResource(Res.string.team_bcu), GameColors.bcuMaroon)
+        GameMusicToggle()
     }
 }
 
@@ -59,39 +75,52 @@ private fun TeamLabel(name: String, background: Color) {
 
 /** The strip sits below the Canvas so the drive stays readable as the field scrolls. */
 @Composable
-internal fun DriveStrip(yardsToGoal: Int, defenderCount: Int, difficultyLabel: String?) {
+internal fun DriveStrip(yardsToGoal: Int, defenderCount: Int, difficultyLabel: StringResource?) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                BasicText(
-                    yardsToGoal.toString(), modifier = Modifier.alignByBaseline(),
-                    style = TextStyle(color = GameColors.cream, fontSize = 26.sp, fontWeight = FontWeight.Black),
-                )
-                BasicText(
-                    if (yardsToGoal == 1) "YD TO GOAL" else "YDS TO GOAL", modifier = Modifier.alignByBaseline(),
-                    style = TextStyle(color = GameColors.fieldLine, fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                )
-            }
+            YardsRemaining(yardsToGoal)
             if (difficultyLabel != null) {
                 BasicText(
-                    difficultyLabel,
+                    stringResource(difficultyLabel),
                     style = TextStyle(color = GameColors.fieldLine, fontSize = 12.sp, fontWeight = FontWeight.Bold),
                 )
             }
             BasicText(
-                if (defenderCount == 1) "1 DEFENDER" else "$defenderCount DEFENDERS",
+                pluralStringResource(Res.plurals.defenders_on_field, defenderCount, defenderCount),
                 style = TextStyle(color = GameColors.bcuGold, fontSize = 12.sp, fontWeight = FontWeight.Bold),
             )
         }
         DriveMeter(yardsToGoal)
     }
+}
+
+@Composable
+private fun YardsRemaining(yards: Int) {
+    val label = pluralStringResource(Res.plurals.yards_remaining_label, yards, yards)
+    val description = pluralStringResource(Res.plurals.yards_remaining_description, yards, yards)
+    val number = yards.toString()
+    val numberStart = label.indexOf(number)
+    BasicText(
+        buildAnnotatedString {
+            append(label)
+            if (numberStart >= 0) {
+                addStyle(
+                    SpanStyle(color = GameColors.cream, fontSize = 26.sp, fontWeight = FontWeight.Black),
+                    numberStart, numberStart + number.length,
+                )
+            }
+        },
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+        style = TextStyle(color = GameColors.fieldLine, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+    )
 }
 
 /**

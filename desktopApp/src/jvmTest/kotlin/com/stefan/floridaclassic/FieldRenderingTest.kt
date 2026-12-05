@@ -1,5 +1,6 @@
 package com.stefan.floridaclassic
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,7 +12,10 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.SystemTheme
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -25,7 +29,9 @@ import com.stefan.floridaclassic.ui.arena.toArenaUiState
 import com.stefan.floridaclassic.ui.arena.Arena
 import kotlin.test.assertEquals
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import com.stefan.floridaclassic.game.rendering.drawFootballField
+import com.stefan.floridaclassic.game.rendering.footballFieldLettering
 import java.io.File
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
@@ -122,13 +128,13 @@ class FieldRenderingTest {
     }
 
     @Test
-    fun aQuickTouchReleaseKeepsTheRunnerMoving() {
+    fun aHeldDragKeepsSteeringAndAFlickGlidesBriefly() {
         val scene = ImageComposeScene(width = 360, height = 720) { App() }
         var frame = 0
         fun renderFrame() = scene.render(frame++ * 16_666_667L)
         fun runnerX(image: Image) = Bitmap.makeFromImage(image).use { bitmap ->
             val orangePixels = (547..579).flatMap { y ->
-                (84..276).filter { x -> bitmap.getColor(x, y) == 0xFFF4811F.toInt() }
+                (84..290).filter { x -> bitmap.getColor(x, y) == 0xFFF4811F.toInt() }
             }
             assertTrue(orangePixels.isNotEmpty(), "Expected the orange runner near the start of the field")
             orangePixels.average()
@@ -140,15 +146,41 @@ class FieldRenderingTest {
             scene.pressButton("Start drive")
             repeat(10) { renderFrame().close() }
 
+            val start = renderFrame().use { runnerX(it) }
+            val tap = Offset(240f, 350f)
+            scene.sendPointerEvent(PointerEventType.Press, tap, timeMillis = 900, type = PointerType.Touch)
+            scene.sendPointerEvent(PointerEventType.Release, tap, timeMillis = 920, type = PointerType.Touch)
+            repeat(4) { renderFrame().close() }
+            assertEquals(start, renderFrame().use { runnerX(it) }, absoluteTolerance = 1.0)
+
             scene.sendPointerEvent(PointerEventType.Press, Offset(110f, 350f), timeMillis = 1000, type = PointerType.Touch)
-            scene.sendPointerEvent(PointerEventType.Move, Offset(160f, 350f), timeMillis = 1035, type = PointerType.Touch)
+            scene.sendPointerEvent(PointerEventType.Move, Offset(148f, 350f), timeMillis = 1200, type = PointerType.Touch)
+            val afterDrag = renderFrame().use { runnerX(it) }
+            assertTrue(kotlin.math.abs(afterDrag - start) <= 8.0, "The runner should ease into movement")
+            repeat(15) { renderFrame().close() }
+            val afterHold = renderFrame().use { runnerX(it) }
+            assertTrue(afterHold - afterDrag > 12.0, "A held drag should keep moving the runner")
+
+            scene.sendPointerEvent(PointerEventType.Move, Offset(70f, 350f), timeMillis = 1500, type = PointerType.Touch)
+            repeat(15) { renderFrame().close() }
+            val afterReverse = renderFrame().use { runnerX(it) }
+            assertTrue(afterHold - afterReverse > 9.0, "A held drag should steer in the new direction")
+            scene.sendPointerEvent(PointerEventType.Release, Offset(70f, 350f), timeMillis = 1600, type = PointerType.Touch)
+            repeat(12) { renderFrame().close() }
+            val afterBrake = renderFrame().use { runnerX(it) }
+            assertTrue(afterReverse - afterBrake in 0.0..7.0, "A slow release should stop promptly")
+            repeat(12) { renderFrame().close() }
+            assertEquals(afterBrake, renderFrame().use { runnerX(it) }, absoluteTolerance = 1.0)
+
+            scene.sendPointerEvent(PointerEventType.Press, Offset(110f, 350f), timeMillis = 1700, type = PointerType.Touch)
+            scene.sendPointerEvent(PointerEventType.Move, Offset(142f, 350f), timeMillis = 1718, type = PointerType.Touch)
             renderFrame().close()
-            scene.sendPointerEvent(PointerEventType.Release, Offset(160f, 350f), timeMillis = 1040, type = PointerType.Touch)
+            scene.sendPointerEvent(PointerEventType.Release, Offset(142f, 350f), timeMillis = 1720, type = PointerType.Touch)
 
             val atRelease = renderFrame().use { runnerX(it) }
             repeat(30) { renderFrame().close() }
             val afterGlide = renderFrame().use { runnerX(it) }
-            assertTrue(afterGlide - atRelease in 65.0..94.0, "Expected a longer rightward glide, got ${afterGlide - atRelease} pixels")
+            assertTrue(afterGlide - atRelease in 19.0..39.0, "Expected a short rightward glide, got ${afterGlide - atRelease} pixels")
         } finally {
             scene.close()
         }
@@ -231,8 +263,16 @@ class FieldRenderingTest {
                 renderFrame().use { pulsing ->
                     Bitmap.makeFromImage(home).use { first ->
                         Bitmap.makeFromImage(pulsing).use { second ->
-                            assertTrue((180..500).any { y -> (70..290).any { x -> first.getColor(x, y) != second.getColor(x, y) } })
-                            assertTrue((540..700).all { y -> (25..335).all { x -> first.getColor(x, y) == second.getColor(x, y) } })
+                            assertTrue((105..240).any { y -> (215..320).any { x -> first.getColor(x, y) != second.getColor(x, y) } },
+                                "The Rattler should move while difficulty is idle")
+                            val gold = 0xFFFDB913.toInt()
+                            assertTrue((278..298).any { y ->
+                                (195..320).any { x ->
+                                    first.getColor(x, y) == gold && second.getColor(x, y) != gold
+                                }
+                            }, "The Easy defenders should move along the rush preview")
+                            assertTrue((320..700).all { y -> (25..335).all { x -> first.getColor(x, y) == second.getColor(x, y) } },
+                                "The difficulty controls should stay still while the matchup animates")
                         }
                     }
                 }
@@ -241,7 +281,17 @@ class FieldRenderingTest {
             val column = Offset(hardChoice.center.x, hardChoice.bottom - 16f)
             scene.sendPointerEvent(PointerEventType.Press, column, timeMillis = 1000, type = PointerType.Touch)
             scene.sendPointerEvent(PointerEventType.Release, column, timeMillis = 1020, type = PointerType.Touch)
-            renderFrame().use { save(it, "portrait-drive-home-hard.png") }
+            repeat(32) { renderFrame().close() }
+            renderFrame().use { hard ->
+                save(hard, "portrait-drive-home-hard.png")
+                Bitmap.makeFromImage(hard).use { bitmap ->
+                    val gold = 0xFFFDB913.toInt()
+                    for (lane in listOf(278..284, 292..298)) {
+                        assertTrue(lane.any { y -> (195..320).any { x -> bitmap.getColor(x, y) == gold } },
+                            "Hard should preview a defender in each lane")
+                    }
+                }
+            }
             assertEquals(true, scene.findButton("Hard").config[SemanticsProperties.Selected])
             assertEquals(false, scene.findButton("Easy").config[SemanticsProperties.Selected])
             scene.pressButton("Start drive")
@@ -262,13 +312,80 @@ class FieldRenderingTest {
         } finally { scene.close() }
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun difficultyFollowsSystemAppearanceAndKeepsSelection() {
+        var theme by mutableStateOf(SystemTheme.Light)
+        var darkSystemBarIcons: Boolean? = null
+        val scene = ImageComposeScene(width = 360, height = 720) {
+            CompositionLocalProvider(LocalSystemTheme provides theme) {
+                App(onDarkSystemBarIcons = { darkSystemBarIcons = it })
+            }
+        }
+        try {
+            var frame = 0
+            fun renderFrame() = scene.render(frame++ * 16_666_667L)
+            repeat(6) { renderFrame().close() }
+            assertEquals(false, darkSystemBarIcons)
+            scene.pressButton("Play")
+            repeat(4) { renderFrame().close() }
+            scene.pressButton("Hard")
+
+            for ((appearance, background, selection) in listOf(
+                Triple(SystemTheme.Light, 0xFFDEE5D8.toInt(), 0xFFCDDFC9.toInt()),
+                Triple(SystemTheme.Dark, 0xFF07160D.toInt(), 0xFF183524.toInt()),
+                Triple(SystemTheme.Light, 0xFFDEE5D8.toInt(), 0xFFCDDFC9.toInt()),
+            )) {
+                theme = appearance
+                repeat(32) { renderFrame().close() }
+                assertEquals(appearance == SystemTheme.Light, darkSystemBarIcons)
+                val hard = scene.findButton("Hard")
+                assertEquals(true, hard.config[SemanticsProperties.Selected])
+                renderFrame().use { image ->
+                    Bitmap.makeFromImage(image).use { bitmap ->
+                        assertEquals(background, bitmap.getColor(2, 2))
+                        val row = hard.boundsInRoot
+                        assertEquals(selection, bitmap.getColor(row.left.toInt() + 7, row.center.y.toInt()))
+                    }
+                    save(image, "portrait-drive-home-${appearance.name.lowercase()}.png")
+                }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun largeTextKeepsDifficultyAndStartDriveReachable() {
+        val scene = ImageComposeScene(width = 320, height = 560, density = Density(1f, fontScale = 2f)) { App() }
+        try {
+            var frame = 0
+            fun renderFrame() = scene.render(frame++ * 16_666_667L)
+            repeat(6) { renderFrame().close() }
+            scene.pressButton("Play")
+            repeat(6) { renderFrame().close() }
+
+            val scrollBy = scene.nodes().firstNotNullOf {
+                it.config.getOrNull(SemanticsActions.ScrollBy)?.action
+            }
+            assertTrue(scrollBy(0f, 900f))
+            repeat(45) { renderFrame().close() }
+
+            val choice = scene.findButton("Hard")
+            assertTrue(choice.boundsInRoot.height >= 48f)
+            scene.pressButton("Hard")
+            repeat(12) { renderFrame().close() }
+            assertEquals(true, scene.findButton("Hard").config[SemanticsProperties.Selected])
+            assertTrue(scene.findButton("Start drive").boundsInRoot.height >= 48f)
+            renderFrame().use { save(it, "portrait-drive-home-large-text.png") }
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun eachDifficultyStartsTheSelectedDriveAndKeepsItOnRetry() {
-        for ((difficulty, defenders, defenderX) in listOf(
-            Triple("Easy", "1 DEFENDER", 180f),
-            Triple("Medium", "1 DEFENDER", 180f),
-            Triple("Hard", "2 DEFENDERS", 86f),
-        )) {
+        for (difficulty in listOf("Easy", "Medium", "Hard")) {
             val scene = ImageComposeScene(width = 360, height = 720) { App() }
             try {
                 var frame = 0
@@ -277,7 +394,7 @@ class FieldRenderingTest {
                     val labels = scene.nodes().flatMap { node ->
                         node.config.getOrNull(SemanticsProperties.Text).orEmpty().asSequence()
                     }.map { it.text }.toSet()
-                    assertTrue(difficulty in labels && defenders in labels)
+                    assertTrue(difficulty in labels && "2 DEFENDERS" in labels)
                 }
 
                 repeat(6) { renderFrame().close() }
@@ -289,10 +406,12 @@ class FieldRenderingTest {
                 repeat(4) { renderFrame().close() }
                 assertDrive()
 
-                val defender = Offset(defenderX, 130f)
-                scene.sendPointerEvent(PointerEventType.Press, defender, timeMillis = 1000, type = PointerType.Touch)
-                scene.sendPointerEvent(PointerEventType.Release, defender, timeMillis = 1020, type = PointerType.Touch)
-                repeat(20) { renderFrame().close() }
+                val anchor = Offset(180f, 410f)
+                val steerUpfield = Offset(180f, 330f)
+                scene.sendPointerEvent(PointerEventType.Press, anchor, timeMillis = 1000, type = PointerType.Touch)
+                scene.sendPointerEvent(PointerEventType.Move, steerUpfield, timeMillis = 1200, type = PointerType.Touch)
+                repeat(150) { renderFrame().close() }
+                scene.sendPointerEvent(PointerEventType.Release, steerUpfield, timeMillis = 3700, type = PointerType.Touch)
                 if (difficulty == "Hard") renderFrame().use { save(it, "portrait-drive-result.png") }
                 scene.pressButton("Try again")
                 repeat(4) { renderFrame().close() }
@@ -307,7 +426,7 @@ class FieldRenderingTest {
     fun addedDefendersRenderWhenTheyEnterTheViewport() {
         val state = ArenaState(18f)
         var frame by mutableStateOf(state.toArenaUiState())
-        val touchState = TouchState(8f)
+        val touchState = TouchState()
         val scene = ImageComposeScene(width = 960, height = 640) {
             Arena(
                 state = frame,
@@ -318,10 +437,6 @@ class FieldRenderingTest {
                 },
                 onArenaSizeChanged = { size ->
                     state.resize(FieldSize(size.width, size.height))
-                    frame = state.toArenaUiState()
-                },
-                onTap = { position, _ ->
-                    state.movePlayerTo(state.camera.screenToWorld(FieldVector(position.x, position.y)))
                     frame = state.toArenaUiState()
                 },
             )
@@ -355,9 +470,10 @@ class FieldRenderingTest {
         fun renderField(cameraOffset: Float, visibleTop: Float?): ByteArray {
             val scene = ImageComposeScene(width = 420, height = 720) {
                 val text = rememberTextMeasurer()
+                val fieldLettering = footballFieldLettering()
                 Canvas(Modifier.fillMaxSize()) {
                     translate(top = -cameraOffset) {
-                        drawFootballField(Size(size.width, size.height * 3f), size.height * 0.12f, text, visibleTop)
+                        drawFootballField(Size(size.width, size.height * 3f), size.height * 0.12f, text, fieldLettering, visibleTop)
                     }
                 }
             }
@@ -379,8 +495,9 @@ class FieldRenderingTest {
     fun farEndZoneRendersGoalpostsAndLettering() {
         val scene = ImageComposeScene(width = 960, height = 640) {
             val textMeasurer = rememberTextMeasurer()
+            val fieldLettering = footballFieldLettering()
             Canvas(Modifier.fillMaxSize()) {
-                drawFootballField(Size(size.width, size.height * 3f), size.height * 0.12f, textMeasurer)
+                drawFootballField(Size(size.width, size.height * 3f), size.height * 0.12f, textMeasurer, fieldLettering)
             }
         }
         try {
