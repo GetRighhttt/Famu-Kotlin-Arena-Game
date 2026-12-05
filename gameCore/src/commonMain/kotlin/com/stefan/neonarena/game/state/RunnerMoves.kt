@@ -18,6 +18,8 @@ internal class RunnerMoves {
     private var hitUsed = false
     private var heading = FieldVector.Zero
 
+    val isActive: Boolean get() = move != null
+
     val active: ActiveRunnerMove?
         get() = move?.let { ActiveRunnerMove(it, ((now - startedAt) / it.duration).toFloat().coerceIn(0f, 1f)) }
 
@@ -30,11 +32,11 @@ internal class RunnerMoves {
         hitUsed = true
     }
 
-    fun tryStart(request: RunnerMove, steering: FieldVector): Boolean {
+    fun tryStart(request: RunnerMove, facing: FieldVector): Boolean {
         if (move != null) return false
         move = request
         startedAt = now
-        heading = request.heading(steering)
+        heading = request.heading(facing)
         hitUsed = false
         return true
     }

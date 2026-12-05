@@ -17,6 +17,26 @@ import kotlin.test.assertTrue
  */
 class ScrollingArenaTest {
     private fun arena() = ArenaState(18f).apply { resize(FieldSize(600f, 1000f)) }
+    @Test fun addingFiveYardsToEachEndKeepsThePlayingFieldLength() {
+        val base = FieldCamera(fieldScreens = 4f).apply { resize(FieldSize(600f, 1000f)) }
+        val deeper = FieldCamera(fieldScreens = 4f, extraEndZoneYards = 5f).apply { resize(base.viewport) }
+        assertEquals(base.playingHeight, deeper.playingHeight)
+        assertEquals(base.playingHeight / 20f, deeper.endZoneHeight - base.endZoneHeight)
+        assertEquals(base.fieldSize.height + base.playingHeight / 10f, deeper.fieldSize.height)
+    }
+    @Test fun runnerStartsAndRestartsInsideTheNearEndZone() {
+        val state = arena()
+        val nearGoalLine = state.camera.fieldSize.height - state.camera.endZoneHeight
+        val kickoff = assertNotNull(state.player)
+        assertTrue(kickoff.position.y - kickoff.radiusIn(state.size) > nearGoalLine)
+        assertEquals(100f, state.yardsRemaining)
+        state.movePlayerTo(FieldVector(100f, nearGoalLine - 50f))
+        assertTrue(state.yardsRemaining < 100f)
+        state.restart()
+        assertEquals(kickoff, state.player)
+        assertEquals(100f, state.yardsRemaining)
+    }
+
     @Test fun idleRunnerStaysAtTheSameScreenPositionWhileTheFieldScrolls() {
         val state = arena()
         val before = state.camera.worldToScreen(assertNotNull(state.player).position)
@@ -49,7 +69,7 @@ class ScrollingArenaTest {
         state.restart()
         assertEquals(RunStatus.Running, state.status)
         assertEquals(2000f, state.camera.offsetY)
-        assertEquals(FieldVector(300f, 2850f), state.player?.position)
+        assertEquals(FieldVector(300f, 2940f), state.player?.position)
     }
     @Test fun tackleWinsWhenContactAndTheGoalOccurTogether() {
         val state = ArenaState(18f, fieldScreens = 1f)

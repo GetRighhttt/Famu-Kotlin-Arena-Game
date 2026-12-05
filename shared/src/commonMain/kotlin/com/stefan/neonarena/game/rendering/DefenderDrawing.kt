@@ -23,6 +23,7 @@ fun DrawScope.drawDefender(
     defender: PlayerUi,
     target: Offset? = null,
     knockbackProgress: Float? = null,
+    stride: Float = 0f,
 ) {
     val direction = target?.minus(defender.position)
     val heading = if (direction == null || direction == Offset.Zero) 180f else
@@ -42,6 +43,6 @@ fun DrawScope.drawDefender(
     drawFootballPlayer(
         defender, jersey = GameColors.bcuMaroon, helmet = GameColors.bcuGold, heading = heading,
         carriesBall = false, widthScale = 1f + 0.16f * brace,
-        lengthScale = 1f - 0.20f * brace,
+        lengthScale = 1f - 0.20f * brace, stride = stride,
     )
 }

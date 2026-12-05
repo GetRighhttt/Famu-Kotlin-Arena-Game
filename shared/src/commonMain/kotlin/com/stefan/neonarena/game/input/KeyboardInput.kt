@@ -95,5 +95,4 @@ private val moveKeys = mapOf(
     Key.Q to RunnerMoveUi.JukeLeft,
     Key.E to RunnerMoveUi.JukeRight,
     Key.Spacebar to RunnerMoveUi.Spin,
-    Key.F to RunnerMoveUi.Truck,
 )

@@ -12,15 +12,20 @@ import com.stefan.neonarena.game.model.FieldSize
  * @author Stefan Bayne
  * @since 2026-11-27
  */
-class FieldCamera(private val fieldScreens: Float = 3f) {
+class FieldCamera(private val fieldScreens: Float = 3f, private val extraEndZoneYards: Float = 0f) {
     var viewport = FieldSize.Zero
         private set
     var offsetY = 0f
         private set
-    val fieldSize: FieldSize get() = FieldSize(viewport.width, viewport.height * fieldScreens)
+    private val baseEndZoneHeight: Float get() = viewport.height * 0.12f
+    val fieldSize: FieldSize get() = FieldSize(viewport.width, viewport.height * fieldScreens + 2f * extraEndZoneHeight)
     val maxOffset: Float get() = fieldSize.height - viewport.height
-    val playingHeight: Float get() = fieldSize.height - 2f * endZoneHeight
-    val endZoneHeight: Float get() = viewport.height * 0.12f
+    val playingHeight: Float get() = viewport.height * fieldScreens - 2f * baseEndZoneHeight
+    private val extraEndZoneHeight: Float get() = playingHeight * extraEndZoneYards / 100f
+    val endZoneHeight: Float get() = baseEndZoneHeight + extraEndZoneHeight
+
+    /** Convert a yard line back to world y for rules such as the start of pursuit. */
+    fun worldYAtYardsToGoal(yards: Float): Float = endZoneHeight + playingHeight * yards / 100f
 
     /**
      * Keep the same fraction of camera travel remaining after a resize.

@@ -87,13 +87,13 @@ class TouchStateTest {
 
         assertFalse(state.isDragging)
         assertEquals(1.6f, state.direction().x, absoluteTolerance = 0.0001f)
-        assertEquals(1.2f, state.steeringForFrame(0.11f).x, absoluteTolerance = 0.0001f)
-        assertEquals(0.4f, state.steeringForFrame(0.11f).x, absoluteTolerance = 0.0001f)
+        assertEquals(1.2f, state.steeringForFrame(0.14f).x, absoluteTolerance = 0.0001f)
+        assertEquals(0.4f, state.steeringForFrame(0.14f).x, absoluteTolerance = 0.0001f)
         assertEquals(Offset.Zero, state.direction())
     }
 
     @Test
-    fun slowReleaseStopsAndNewTouchCancelsMomentum() {
+    fun releaseInTheDeadZoneStopsAndNewTouchCancelsMomentum() {
         val state = TouchState(deadZone = 8f, pixelsPerDp = 2f)
         state.start(Offset.Zero)
         state.release(Offset(830f, 0f))
@@ -108,6 +108,18 @@ class TouchStateTest {
     }
 
     @Test
+    fun aSlowReleaseCoastsInTheDragDirectionBeforeStopping() {
+        val state = TouchState(deadZone = 8f)
+        state.start(Offset.Zero)
+        state.dragTo(Offset(-20f, 0f))
+        state.release(Offset.Zero)
+
+        assertEquals(-0.3f, state.direction().x, absoluteTolerance = 0.0001f)
+        assertEquals(-0.15f, state.steeringForFrame(0.16f).x, absoluteTolerance = 0.0001f)
+        assertEquals(Offset.Zero, state.direction())
+    }
+
+    @Test
     fun flingCoversTheSameDistanceWithUnevenFrameSizes() {
         fun total(vararg frames: Float): Float {
             val state = TouchState(deadZone = 8f)
@@ -116,7 +128,7 @@ class TouchStateTest {
             return frames.map { dt -> state.steeringForFrame(dt).x * dt }.sum()
         }
 
-        assertEquals(total(0.27f), total(0.04f, 0.07f, 0.06f, 0.10f), absoluteTolerance = 0.0001f)
+        assertEquals(total(0.32f), total(0.04f, 0.07f, 0.06f, 0.15f), absoluteTolerance = 0.0001f)
     }
 
     @Test

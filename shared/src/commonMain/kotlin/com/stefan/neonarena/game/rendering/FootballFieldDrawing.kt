@@ -7,15 +7,21 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.stefan.neonarena.ui.theme.GameColors
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /**
  * Draws the world-sized field, numbered yard lines, one-yard hash marks, end-zone lettering, and goalposts.
@@ -35,15 +41,10 @@ fun DrawScope.drawFootballField(
     endZoneHeight: Float,
     textMeasurer: TextMeasurer,
     visibleTop: Float? = null,
+    endZoneMark: ImageBitmap? = null,
 ) {
     if (fieldSize.width <= 0f || fieldSize.height <= 0f) return
     drawRect(color = GameColors.arenaSurface, size = fieldSize)
-    drawRect(color = GameColors.famuGreen, size = Size(fieldSize.width, endZoneHeight))
-    drawRect(
-        color = GameColors.famuGreen,
-        topLeft = Offset(0f, fieldSize.height - endZoneHeight),
-        size = Size(fieldSize.width, endZoneHeight),
-    )
     val sectionHeight = (fieldSize.height - 2f * endZoneHeight) / 10f
     for (band in 0 until 20 step 2) {
         drawRect(
@@ -51,13 +52,18 @@ fun DrawScope.drawFootballField(
             Size(fieldSize.width, sectionHeight / 2f),
         )
     }
-    drawEndZoneStripes(fieldSize.width, endZoneHeight)
-    translate(top = fieldSize.height - endZoneHeight) { drawEndZoneStripes(fieldSize.width, endZoneHeight) }
+    val endZoneSize = Size(fieldSize.width, endZoneHeight)
+    drawEndZone(endZoneSize, textMeasurer, endZoneMark, scoring = true)
+    translate(top = fieldSize.height - endZoneHeight) {
+        drawEndZone(endZoneSize, textMeasurer, endZoneMark, scoring = false)
+    }
     for (line in 0..10) {
         val y = endZoneHeight + sectionHeight * line
+        val isGoalLine = line == 0 || line == 10
         drawLine(
-            color = if (line == 0 || line == 10) GameColors.famuOrange else GameColors.fieldLine,
-            start = Offset(0f, y), end = Offset(fieldSize.width, y), strokeWidth = 2.dp.toPx(),
+            color = if (isGoalLine) GameColors.cream else GameColors.fieldLine,
+            start = Offset(0f, y), end = Offset(fieldSize.width, y),
+            strokeWidth = if (isGoalLine) 3.dp.toPx() else 2.dp.toPx(),
         )
     }
     val hashWidth = minOf(8.dp.toPx(), fieldSize.width * 0.025f)
@@ -110,33 +116,67 @@ fun DrawScope.drawFootballField(
         }
     }
     drawMidfieldEmblem(fieldSize, sectionHeight, textMeasurer)
-    drawGoalposts(fieldSize.width, endZoneHeight)
-    for ((label, centerY) in listOf("RATTLERS!" to endZoneHeight * 0.75f, "START" to fieldSize.height - endZoneHeight / 2f)) {
-        val text = textMeasurer.measure(label, style = TextStyle(
-            color = GameColors.fieldLine, fontSize = 18.sp, fontWeight = FontWeight.Black,
-            fontStyle = FontStyle.Italic, letterSpacing = 1.6.sp,
-        ))
-        drawText(text, topLeft = Offset((fieldSize.width - text.size.width) / 2f, centerY - text.size.height / 2f))
-    }
 }
 
-private fun DrawScope.drawEndZoneStripes(width: Float, height: Float) {
-    val unit = minOf(width * 0.032f, height * 0.45f)
-    for (index in 0..2) {
-        val x = unit * index * 1.65f
-        for (side in 0..1) {
-            val origin = if (side == 0) x else width - x
-            val step = if (side == 0) unit else -unit
-            val stripe = Path().apply {
-                moveTo(origin, height)
-                lineTo(origin + step, height)
-                lineTo(origin + 2.4f * step, 0f)
-                lineTo(origin + 1.4f * step, 0f)
-                close()
-            }
-            drawPath(stripe, if (index == 0) GameColors.famuOrange else GameColors.turfBand)
+/** Paint the scoring end orange and leave open green turf behind the runner at kickoff. */
+private fun DrawScope.drawEndZone(zone: Size, textMeasurer: TextMeasurer, mark: ImageBitmap?, scoring: Boolean) {
+    if (zone.height <= 0f) return
+    val top = if (scoring) GameColors.endZoneDeepOrange else GameColors.endZoneDeepGreen
+    val bottom = if (scoring) GameColors.famuOrange else GameColors.endZoneBrightGreen
+    val accent = if (scoring) GameColors.endZoneDeepGreen else GameColors.famuOrange
+    drawRect(Brush.verticalGradient(listOf(top, bottom), endY = zone.height), size = zone)
+
+    // Mirror the corner wedges to frame the lettering and keep the middle clear.
+    val wing = zone.width * 0.16f
+    for (edge in listOf(0f, zone.width)) {
+        val inward = if (edge == 0f) 1f else -1f
+        val stripes = Path().apply {
+            moveTo(edge, 0f)
+            lineTo(edge + inward * wing, 0f)
+            lineTo(edge + inward * wing * 0.42f, zone.height)
+            lineTo(edge, zone.height)
+            close()
+            moveTo(edge + inward * wing * 1.1f, 0f)
+            lineTo(edge + inward * wing * 1.26f, 0f)
+            lineTo(edge + inward * wing * 0.68f, zone.height)
+            lineTo(edge + inward * wing * 0.52f, zone.height)
+            close()
+        }
+        drawPath(stripes, accent)
+    }
+    val backLineY = if (scoring) 0f else zone.height
+    drawLine(accent, Offset(0f, backLineY), Offset(zone.width, backLineY), 4.dp.toPx())
+
+    if (mark != null) {
+        val markSize = minOf(176.dp.toPx(), zone.width * 0.48f, zone.height * 0.57f).roundToInt()
+        if (markSize > 0) {
+            drawImage(
+                mark,
+                dstOffset = IntOffset(((zone.width - markSize) / 2f).roundToInt(), ((zone.height - markSize) / 2f).roundToInt()),
+                dstSize = IntSize(markSize, markSize),
+            )
         }
     }
+    if (scoring) drawGoalposts(zone.width, zone.height * if (mark == null) 1f else 0.58f)
+    val center = if (scoring) Offset(zone.width / 2f, zone.height * if (mark == null) 0.73f else 0.79f)
+        else Offset(zone.width * 0.29f, zone.height * if (mark == null) 0.5f else 0.67f)
+    val fontSize = if (scoring) minOf(44.dp.toPx(), zone.height * 0.42f, zone.width * 0.095f)
+        else minOf(25.dp.toPx(), zone.height * 0.44f, zone.width * 0.06f)
+    val lettering = textMeasurer.measure(
+        if (scoring) "RATTLERS!" else "START",
+        style = TextStyle(
+            color = if (scoring) GameColors.background else GameColors.cream,
+            fontSize = fontSize.toSp(),
+            fontWeight = FontWeight.Black,
+            fontStyle = FontStyle.Italic,
+            letterSpacing = (fontSize * 0.08f).toSp(),
+            shadow = Shadow(
+                color = (if (scoring) GameColors.cream else GameColors.background).copy(alpha = 0.64f),
+                offset = Offset(0f, 1.5.dp.toPx()),
+            ),
+        ),
+    )
+    drawText(lettering, topLeft = center - Offset(lettering.size.width / 2f, lettering.size.height / 2f))
 }
 
 private fun DrawScope.drawMidfieldEmblem(field: Size, sectionHeight: Float, textMeasurer: TextMeasurer) {
@@ -167,9 +207,14 @@ private fun DrawScope.drawGoalposts(fieldWidth: Float, endZoneHeight: Float) {
     val crossbarY = endZoneHeight * 0.33f
     val topY = endZoneHeight * 0.08f
     val stemY = endZoneHeight * 0.5f
-    val thickness = 3.dp.toPx()
-    drawLine(GameColors.bcuGold, Offset(centerX - halfWidth, topY), Offset(centerX - halfWidth, crossbarY), thickness)
-    drawLine(GameColors.bcuGold, Offset(centerX + halfWidth, topY), Offset(centerX + halfWidth, crossbarY), thickness)
-    drawLine(GameColors.bcuGold, Offset(centerX - halfWidth, crossbarY), Offset(centerX + halfWidth, crossbarY), thickness)
-    drawLine(GameColors.bcuGold, Offset(centerX, crossbarY), Offset(centerX, stemY), thickness)
+    val goalposts = Path().apply {
+        moveTo(centerX - halfWidth, topY)
+        lineTo(centerX - halfWidth, crossbarY)
+        lineTo(centerX + halfWidth, crossbarY)
+        lineTo(centerX + halfWidth, topY)
+        moveTo(centerX, crossbarY)
+        lineTo(centerX, stemY)
+    }
+    drawPath(goalposts, GameColors.background, style = Stroke(width = 5.dp.toPx()))
+    drawPath(goalposts, GameColors.bcuGold, style = Stroke(width = 2.5.dp.toPx()))
 }

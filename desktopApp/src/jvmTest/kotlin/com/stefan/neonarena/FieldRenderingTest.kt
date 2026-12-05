@@ -74,28 +74,43 @@ class FieldRenderingTest {
     }
 
     @Test
-    fun tappingTruckShowsTheMoveAndItCanBeUsedAgain() {
+    fun buttonsStartNeutralAndKeepTheLastMoveHighlighted() {
         val scene = ImageComposeScene(width = 360, height = 720) { App() }
         try {
             var frame = 0
             fun renderFrame() = scene.render(frame++ * 16_666_667L)
+            fun buttonFills() = renderFrame().use { image ->
+                Bitmap.makeFromImage(image).use { bitmap ->
+                    listOf(35, 150, 265).map { x -> bitmap.getColor(x, 629) }
+                }
+            }
             repeat(10) { renderFrame().close() }
             scene.pressButton("Play")
             repeat(10) { renderFrame().close() }
+            renderFrame().use { save(it, "portrait-drive-start.png") }
 
-            assertEquals("Ready", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
-            scene.pressButton("Truck")
+            val neutralFills = buttonFills()
+            assertEquals(1, neutralFills.distinct().size)
+            val orange = 0xFFF4811F.toInt()
+            assertTrue(neutralFills.first() != orange)
+            scene.pressButton("Juke left")
+            repeat(35) { renderFrame().close() }
+            assertEquals("Last used, ready", scene.findButton("Juke left").config[SemanticsProperties.StateDescription])
+            assertEquals(listOf(orange, neutralFills[1], neutralFills[2]), buttonFills())
+
+            scene.pressButton("Spin")
             repeat(10) { renderFrame().close() }
-            assertEquals("Active", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
-            assertEquals("Available after the current move", scene.findButton("Spin").config[SemanticsProperties.StateDescription])
-            renderFrame().use { save(it, "portrait-truck.png") }
+            assertEquals("Active", scene.findButton("Spin").config[SemanticsProperties.StateDescription])
+            assertEquals("Available after the current move", scene.findButton("Juke left").config[SemanticsProperties.StateDescription])
+            renderFrame().use { save(it, "portrait-spin.png") }
 
             repeat(35) { renderFrame().close() }
-            assertEquals("Ready", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
-            assertEquals("Ready", scene.findButton("Spin").config[SemanticsProperties.StateDescription])
-            scene.pressButton("Truck")
+            assertEquals("Last used, ready", scene.findButton("Spin").config[SemanticsProperties.StateDescription])
+            assertEquals("Ready", scene.findButton("Juke left").config[SemanticsProperties.StateDescription])
+            assertEquals(listOf(neutralFills[0], orange, neutralFills[2]), buttonFills())
+            scene.pressButton("Spin")
             repeat(4) { renderFrame().close() }
-            assertEquals("Active", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
+            assertEquals("Active", scene.findButton("Spin").config[SemanticsProperties.StateDescription])
         } finally {
             scene.close()
         }
@@ -107,8 +122,8 @@ class FieldRenderingTest {
         var frame = 0
         fun renderFrame() = scene.render(frame++ * 16_666_667L)
         fun runnerX(image: Image) = Bitmap.makeFromImage(image).use { bitmap ->
-            val orangePixels = (434..487).flatMap { y ->
-                (20..339).filter { x -> bitmap.getColor(x, y) == 0xFFF4811F.toInt() }
+            val orangePixels = (547..579).flatMap { y ->
+                (84..276).filter { x -> bitmap.getColor(x, y) == 0xFFF4811F.toInt() }
             }
             assertTrue(orangePixels.isNotEmpty(), "Expected the orange runner near the start of the field")
             orangePixels.average()
@@ -124,9 +139,9 @@ class FieldRenderingTest {
             scene.sendPointerEvent(PointerEventType.Release, Offset(160f, 350f), timeMillis = 1040, type = PointerType.Touch)
 
             val atRelease = renderFrame().use { runnerX(it) }
-            repeat(15) { renderFrame().close() }
+            repeat(18) { renderFrame().close() }
             val afterGlide = renderFrame().use { runnerX(it) }
-            assertTrue(afterGlide - atRelease in 25.0..45.0, "Expected a short rightward glide, got ${afterGlide - atRelease} pixels")
+            assertTrue(afterGlide - atRelease in 40.0..62.0, "Expected a short rightward glide, got ${afterGlide - atRelease} pixels")
         } finally {
             scene.close()
         }
@@ -170,12 +185,32 @@ class FieldRenderingTest {
             }
             renderFrame().use { intro ->
                 save(intro, "portrait-playbook.png")
-                repeat(90) { renderFrame().close() }
-                renderFrame().use { waiting ->
-                    assertTrue(intro.encodeToData()!!.bytes.contentEquals(waiting.encodeToData()!!.bytes))
+                repeat(60) { renderFrame().close() }
+                renderFrame().use { moving ->
+                    Bitmap.makeFromImage(intro).use { first ->
+                        Bitmap.makeFromImage(moving).use { second ->
+                            assertTrue((100..395).any { y -> (30..330).any { x -> first.getColor(x, y) != second.getColor(x, y) } })
+                            assertTrue((420..700).all { y -> (20..340).all { x -> first.getColor(x, y) == second.getColor(x, y) } })
+                        }
+                    }
                 }
             }
-            for (button in listOf("Next", "Back", "Next", "Next", "Start drive")) {
+            scene.pressButton("Next")
+            repeat(4) { renderFrame().close() }
+            fun defenderPixels() = renderFrame().use { image ->
+                Bitmap.makeFromImage(image).use { bitmap ->
+                    (100..390).flatMap { y -> (30..330).mapNotNull { x ->
+                        if (bitmap.getColor(x, y) == 0xFFFDB913.toInt()) x to y else null
+                    } }
+                }
+            }
+            val startingDefenders = defenderPixels()
+            repeat(60) { renderFrame().close() }
+            val chasingDefenders = defenderPixels()
+            assertTrue(startingDefenders.isNotEmpty() && chasingDefenders.isNotEmpty())
+            assertTrue(chasingDefenders.map { it.second }.average() > startingDefenders.map { it.second }.average() + 15)
+            renderFrame().use { save(it, "portrait-playbook-chase.png") }
+            for (button in listOf("Back", "Next", "Next", "Start drive")) {
                 scene.pressButton(button)
                 repeat(4) { renderFrame().close() }
             }
@@ -224,7 +259,7 @@ class FieldRenderingTest {
             state.update(FieldVector.Zero, 0f, 0f, 1f, scrollSpeed = state.camera.maxOffset)
             val targetY = state.camera.endZoneHeight + state.camera.playingHeight * 0.2f + 18f
             state.movePlayerTo(FieldVector(100f, targetY))
-            assertEquals(9, state.defenders.size)
+            assertEquals(6, state.defenders.size)
             repeat(10) { state.update(FieldVector.Zero, 0f, 140f, 0.05f) }
             frame = state.toArenaUiState()
             scene.render(16_666_667L).use { rendered ->
@@ -282,7 +317,8 @@ class FieldRenderingTest {
             val bitmap = Bitmap.makeFromImage(image)
             try {
                 assertTrue((5..40).any { y -> bitmap.getColor(444, y) == 0xFFFDB913.toInt() })
-                assertTrue((45..70).any { y -> (410..550).any { x -> bitmap.getColor(x, y) == 0xFFCEDFD2.toInt() } })
+                assertTrue((45..70).any { y -> (410..550).any { x -> bitmap.getColor(x, y) == 0xFF07160D.toInt() } })
+                assertEquals(0xFFFBF0D7.toInt(), bitmap.getColor(480, 77))
             } finally { bitmap.close(); image.close() }
         } finally { scene.close() }
     }

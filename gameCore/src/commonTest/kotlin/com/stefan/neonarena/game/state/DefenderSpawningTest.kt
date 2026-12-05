@@ -27,17 +27,17 @@ class DefenderSpawningTest {
     }
 
     @Test
-    fun startsWithOneDefenderAndAddsAtEachTenYardLine() {
+    fun startsWithOneDefenderAndAddsEveryFifteenYards() {
         val state = arena()
         assertEquals(1, state.defenders.size)
-        for ((index, yards) in (90 downTo 10 step 10).withIndex()) {
+        for ((index, yards) in listOf(85, 70, 55, 40, 25, 10).withIndex()) {
             state.moveToYardsRemaining(yards + 0.01f)
             assertEquals(index + 1, state.defenders.size)
             state.moveToYardsRemaining(yards.toFloat())
             assertEquals(index + 2, state.defenders.size)
         }
         state.moveToYardsRemaining(1f)
-        assertEquals(10, state.defenders.size)
+        assertEquals(7, state.defenders.size)
         assertEquals(RunStatus.Running, state.status)
     }
 
@@ -45,26 +45,42 @@ class DefenderSpawningTest {
     fun retreatingAndCrossingAgainDoesNotAddDuplicates() {
         val state = arena()
         state.moveToYardsRemaining(60f)
-        assertEquals(5, state.defenders.size)
+        assertEquals(3, state.defenders.size)
         repeat(3) {
             state.moveToYardsRemaining(95f)
             state.moveToYardsRemaining(60f)
         }
-        assertEquals(5, state.defenders.size)
+        assertEquals(3, state.defenders.size)
     }
 
     @Test
     fun crossingSeveralMilestonesTogetherAddsEveryDefender() {
         val state = arena()
         state.moveToYardsRemaining(20f)
-        assertEquals(9, state.defenders.size)
+        assertEquals(6, state.defenders.size)
         assertEquals(4, state.defenders.drop(1).map { it.position.x }.distinct().size)
+    }
+
+    @Test
+    fun pairedWavesEnterFromBothSidelinesAndBothEnds() {
+        val state = ArenaState(18f, fieldScreens = 1f, defendersPerWave = 2).apply {
+            resize(FieldSize(1000f, 1000f))
+        }
+        assertEquals(2, state.defenders.size)
+        state.moveToYardsRemaining(85.01f)
+        assertEquals(2, state.defenders.size)
+        state.moveToYardsRemaining(85f)
+        assertEquals(listOf(18f, 982f), state.defenders.drop(2).map { it.position.x })
+        state.moveToYardsRemaining(70f)
+        assertEquals(listOf(18f, 982f), state.defenders.drop(4).map { it.position.y })
+        state.moveToYardsRemaining(1f)
+        assertEquals(14, state.defenders.size)
     }
 
     @Test
     fun continuousSteeringCrossesTheSameThresholdAsTapping() {
         val state = arena()
-        state.moveToYardsRemaining(90.01f)
+        state.moveToYardsRemaining(85.01f)
         state.update(FieldVector(0f, -1f), 10f, 0f, 0.01f)
         assertEquals(2, state.defenders.size)
     }
@@ -72,7 +88,7 @@ class DefenderSpawningTest {
     @Test
     fun cameraCarryCanCrossAThresholdWithoutSteering() {
         val state = ArenaState(18f).apply { resize(FieldSize(1000f, 1000f)) }
-        state.movePlayerTo(FieldVector(100f, 2622.1f))
+        state.movePlayerTo(FieldVector(100f, 2484.1f))
         assertEquals(1, state.defenders.size)
         state.update(FieldVector.Zero, 0f, 0f, 0.01f, scrollSpeed = 32f)
         assertEquals(2, state.defenders.size)
@@ -103,7 +119,7 @@ class DefenderSpawningTest {
         state.restart()
         assertEquals(1, state.defenders.size)
         assertEquals(RunStatus.Running, state.status)
-        state.moveToYardsRemaining(90f)
+        state.moveToYardsRemaining(85f)
         assertEquals(2, state.defenders.size)
     }
 
@@ -112,6 +128,6 @@ class DefenderSpawningTest {
         val state = arena()
         state.moveToYardsRemaining(60f)
         state.resize(FieldSize(1200f, 1100f))
-        assertEquals(5, state.defenders.size)
+        assertEquals(3, state.defenders.size)
     }
 }

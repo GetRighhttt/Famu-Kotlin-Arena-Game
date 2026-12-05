@@ -10,13 +10,13 @@ players, and how Canvas turns their positions into a screen.
 <p>
   <img src="docs/media/kickoff-title.png" width="225" alt="Florida Classic title screen with Play and How to play">
   <img src="docs/media/kickoff-playbook.png" width="225" alt="Full-screen playbook showing how to dodge BCU defenders">
-  <img src="docs/media/truck-move.png" width="225" alt="FAMU runner using Truck above a diamond of move controls, with hash marks at both sidelines">
+  <img src="docs/media/spin-move.png" width="225" alt="FAMU runner using Spin above the three move controls, with hash marks at both sidelines">
 </p>
 
 - [Watch the kickoff and playbook (12 sec, MP4)](docs/media/kickoff-walkthrough.mp4?raw=true) covers the stadium reveal and all three playbook pages.
 - [Watch a drive (17 sec, MP4)](docs/media/bcu-defender-drive.mp4?raw=true) follows a run from one defender to six, ending in a tackle.
 
-The drive screenshot shows Truck active in the current build. Both videos
+The drive screenshot shows Spin active in the current build. Both videos
 were recorded at the kickoff checkpoint with scripted steering and navigation.
 
 ## Start here
@@ -54,8 +54,8 @@ Generated with the built-in ImageGen tool.
 
 Use WASD or arrow keys on desktop. On touchscreens, drag away from the point
 where your finger first touched the field and hold to keep moving. Return to
-that point or release slowly to stop. Swipe and lift quickly to send the runner
-in that direction for a moment. Holding and dragging with the mouse also steers.
+that point to stop. Release a drag to coast briefly, or swipe and lift quickly
+to glide farther. Holding and dragging with the mouse also steers.
 A tap jumps the runner to that spot as a coordinate-learning shortcut. Choose
 Try again after a tackle or touchdown.
 
@@ -66,21 +66,22 @@ The source code is available under the [MIT license](LICENSE).
 
 ## Current gameplay
 
-The field is three viewport heights long. A camera starts at the near end and
-advances toward the Rattlers end zone at 32.dp per second. The runner steers
-within the visible area at 260.dp per second while BCU defenders chase at
-150.dp per second. The runner gets just over half a second before the chase
-starts. Begin with one defender, then face another every 10 yards upfield,
-through the 90-yard milestone. The scoreboard shows yards to goal and
-the number of active defenders. Each orange segment covers ten yards. Crossing
-a milestone again keeps the defender count steady. The yard numbers, sideline
-and midfield hash marks, goalposts, and end-zone lettering scroll with the field.
+The camera advances toward the Rattlers end zone at 32 dp per second. Both end
+zones are five yards deeper and have the Rattler mascot at their centers. The
+runner starts in the near end zone and steers at 260 dp per second.
 
-The controls below the field activate Juke, Spin, or Truck. On desktop, press
-Q or E to juke left or right, Space to spin, and F to truck. Only one move can
-run at a time. As soon as it finishes, you can repeat it or choose another. A hit during the strike window can push a
-defender if the angle is right. Truck and Spin can carry the push into other
-defenders who are in its path.
+Two BCU defenders start chasing at 145 dp per second once the runner passes
+their own 1-yard line. Two more arrive every 15 yards through the 90-yard
+milestone. The waves alternate between the sidelines and the front and back
+of the viewport. Revisiting a milestone keeps the defender count steady. The
+scoreboard shows yards to goal and the defenders on the field. Each orange
+segment covers ten yards.
+
+The controls below the field activate Juke Left, Spin, or Juke Right. On
+desktop, press Q or E to juke and Space to spin. Spin follows the runner’s
+facing, even after you stop steering. As soon as a move finishes, you can
+repeat it or choose another. A hit during the strike window can push a
+defender on side contact, and Spin can transfer the push to a second defender.
 
 A tackle stops the run. Once the far end is fully revealed,
 reaching its goal line scores a touchdown. Either result offers Try again,

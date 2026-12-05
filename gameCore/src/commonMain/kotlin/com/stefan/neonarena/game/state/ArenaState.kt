@@ -27,13 +27,15 @@ import com.stefan.neonarena.game.physics.touches
 class ArenaState(
     private val playerRadius: Float,
     fieldScreens: Float = 3f,
-    private val openingDelaySeconds: Double = 0.0,
+    extraEndZoneYards: Float = 0f,
+    private val defenderStartYards: Float = 0f,
+    private val defendersPerWave: Int = 1,
 ) {
     init {
-        require(openingDelaySeconds.isFinite() && openingDelaySeconds >= 0.0)
+        require(defendersPerWave in 1..2)
     }
 
-    private var openingTimeLeft = openingDelaySeconds
+    private var defenseHasStarted = defenderStartYards == 0f
     private val moves = RunnerMoves()
     private val knockbacks = DefenderKnockbacks()
 
@@ -42,10 +44,22 @@ class ArenaState(
 
     fun knockbackProgress(index: Int): Float? = knockbacks.progress(index)
 
-    fun tryMove(move: RunnerMove, steering: FieldVector = FieldVector.Zero): Boolean =
-        isRunning && moves.tryStart(move, steering)
+    var runnerFacing = upfield
+        private set
 
-    val camera = FieldCamera(fieldScreens)
+    fun tryMove(move: RunnerMove, steering: FieldVector = FieldVector.Zero): Boolean {
+        val facing = steering.unitDirectionOrNull() ?: runnerFacing
+        if (!isRunning || !moves.tryStart(move, facing)) return false
+        runnerFacing = facing
+        return true
+    }
+
+    private fun FieldVector.unitDirectionOrNull(): FieldVector? {
+        val length = getDistance()
+        return if (length > 0f && length.isFinite()) this / length else null
+    }
+
+    val camera = FieldCamera(fieldScreens, extraEndZoneYards)
     var player: Player? = null
         private set
     var defenders: List<Player> = emptyList()
@@ -68,8 +82,8 @@ class ArenaState(
     /**
      * A resize changes the camera offset as well as the visible bounds.
      * Shift existing world positions by that offset change to keep their screen y
-     * positions steady. On the first measurement, create the runner near the bottom
-     * and the defender near the top. Then clamp both to their allowed areas.
+     * positions steady. On the first measurement, place the runner in the near
+     * end zone and the defender near the top of the viewport.
      */
     fun resize(bounds: FieldSize) {
         if (bounds.width <= 0f || bounds.height <= 0f) {
@@ -81,12 +95,15 @@ class ArenaState(
         size = bounds
         val offsetChange = FieldVector(0f, camera.offsetY - oldOffset)
         player = (player?.let { it.copy(position = it.position + offsetChange) } ?: Player(
-            camera.screenToWorld(FieldVector(bounds.width / 2f, bounds.height * 0.85f)), playerRadius,
+            FieldVector(bounds.width / 2f, camera.fieldSize.height - minOf(camera.endZoneHeight / 2f, bounds.height * 0.07f)),
+            playerRadius,
         )).withinViewport()
         defenders = if (defenders.isEmpty()) {
-            listOf(Player(
-                camera.screenToWorld(FieldVector(bounds.width / 2f, bounds.height * 0.15f)), playerRadius,
-            ).constrainedTo(camera.fieldSize))
+            val lanes = if (defendersPerWave == 2) listOf(0.22f, 0.78f) else listOf(0.5f)
+            lanes.map { x ->
+                Player(camera.screenToWorld(FieldVector(bounds.width * x, bounds.height * 0.15f)), playerRadius)
+                    .constrainedTo(camera.fieldSize)
+            }
         } else {
             defenders.map { it.copy(position = it.position + offsetChange).constrainedTo(camera.fieldSize) }
         }
@@ -109,7 +126,9 @@ class ArenaState(
      */
     fun movePlayerTo(position: FieldVector) {
         if (!isRunning) return
-        player = player?.copy(position = position)?.withinViewport()
+        val runner = player?.copy(position = position)?.withinViewport() ?: return
+        player = runner
+        updateDefenseStart(runner)
         checkForOutcome()
         if (isRunning) addDefendersForProgress()
         checkForOutcome()
@@ -120,7 +139,8 @@ class ArenaState(
      * App clears held input before calling this method, so the new run starts with no held steering.
      */
     fun restart() {
-        openingTimeLeft = openingDelaySeconds
+        defenseHasStarted = defenderStartYards == 0f
+        runnerFacing = upfield
         moves.reset()
         knockbacks.clear()
         camera.reset()
@@ -143,17 +163,14 @@ class ArenaState(
      */
     fun update(direction: FieldVector, runnerSpeed: Float, defenderSpeed: Float, elapsedSeconds: Float, scrollSpeed: Float = 0f) {
         if (!isRunning || !elapsedSeconds.isFinite()) return
+        // Treat steering as intent so standing still or scrolling never turns the runner.
+        if (!moves.isActive) direction.unitDirectionOrNull()?.let { runnerFacing = it }
         var remaining = elapsedSeconds.coerceAtLeast(0f).toDouble()
         do {
             val strike = moves.strike
             val contactStep = if (strike != null || knockbacks.hasPushes) 1.0 / 120.0 else Double.POSITIVE_INFINITY
-            val defenseIsWaiting = openingTimeLeft > 0.0
-            // Split a frame at the opening whistle so the chase uses only the time after it.
-            val nextBoundary = if (defenseIsWaiting) minOf(contactStep, openingTimeLeft) else contactStep
-            val step = minOf(remaining, moves.untilBoundary(), nextBoundary)
-            val chaseSpeed = if (defenseIsWaiting) 0f else defenderSpeed
-            advanceFrame(direction, runnerSpeed, chaseSpeed, step, scrollSpeed, strike)
-            openingTimeLeft = (openingTimeLeft - step).coerceAtLeast(0.0)
+            val step = minOf(remaining, moves.untilBoundary(), contactStep)
+            advanceFrame(direction, runnerSpeed, defenderSpeed, step, scrollSpeed, strike)
             moves.advance(step)
             remaining -= step
         } while (remaining > 0.0 && isRunning)
@@ -188,8 +205,28 @@ class ArenaState(
             checkForOutcome()
             if (!isRunning) return
             addDefendersForProgress()
-            defenders = defenders.map { it.chasing(destination.position, defenderSpeed, seconds, camera.fieldSize) }
+            val pursuitTime = chaseSeconds(runner, destination, seconds)
+            updateDefenseStart(destination)
+            defenders = defenders.map { it.chasing(destination.position, defenderSpeed, pursuitTime, camera.fieldSize) }
             checkForOutcome()
+        }
+    }
+
+    /** Give defenders only the part of the frame after the runner crosses the line. */
+    private fun chaseSeconds(start: Player, end: Player, seconds: Float): Float {
+        if (defenseHasStarted) return seconds
+        val line = camera.worldYAtYardsToGoal(100f - defenderStartYards)
+        val endEdge = end.position.y - end.radiusIn(size)
+        if (endEdge >= line) return 0f
+        val startEdge = start.position.y - start.radiusIn(size)
+        if (startEdge <= line) return seconds
+        return seconds * (line - endEdge) / (startEdge - endEdge)
+    }
+
+    private fun updateDefenseStart(runner: Player) {
+        if (!defenseHasStarted) {
+            val line = camera.worldYAtYardsToGoal(100f - defenderStartYards)
+            defenseHasStarted = runner.position.y - runner.radiusIn(size) < line
         }
     }
 
@@ -208,16 +245,19 @@ class ArenaState(
             val runnerEnd = runner.copy(position = runner.position + runnerMovement * (step / remaining))
             val before = defenders
             val field = camera.fieldSize
+            val pursuitTime = chaseSeconds(runner, runnerEnd, step)
             val after = before.mapIndexed { index, defender ->
                 knockbacks.move(index, defender, step, field)
-                    ?: defender.chasing(runnerEnd.position, speed, step, field)
+                    ?: defender.chasing(runnerEnd.position, speed, pursuitTime, field)
             }
             val transfer = knockbacks.firstTransfer(before, after, size)
             val contact = firstContact(runnerEnd, swept = true, previousRunner = runner, previousDefenders = before, currentDefenders = after)
             val transferFirst = transfer != null && (contact == null || transfer.fraction <= contact.fraction)
             val fraction = if (transferFirst) transfer.fraction else contact?.fraction ?: 1f
             val elapsed = step * fraction
-            player = runner.copy(position = runner.position + (runnerEnd.position - runner.position) * fraction)
+            val reached = runner.copy(position = runner.position + (runnerEnd.position - runner.position) * fraction)
+            player = reached
+            updateDefenseStart(reached)
             defenders = if (fraction == 1f) after else before.mapIndexed { index, defender ->
                 defender.copy(position = defender.position + (after[index].position - defender.position) * fraction)
             }
@@ -234,28 +274,53 @@ class ArenaState(
     }
 
     /**
-     * Each 10-yard milestone adds one defender, up to ten before touchdown.
-     * The list size records the milestones already reached, so retreating and
-     * crossing a line again cannot add duplicates. A jump across several lines
-     * fills every missed milestone during the same update. Comparing world y
-     * directly keeps rounding in the displayed yardage out of this decision.
-     *
-     * New defenders start just above the viewport and enter from upfield. Lane
-     * positions cycle across the width so they approach from different sides.
+     * Every 15 yards beyond the near goal line adds a wave. The list size
+     * records which waves arrived, so crossing the same line twice adds none.
      */
     private fun addDefendersForProgress() {
         val runner = player ?: return
         val leadingEdge = runner.position.y - runner.radiusIn(size)
-        val milestones = (90 downTo 10 step 10).count { yards ->
-            leadingEdge <= camera.endZoneHeight + camera.playingHeight * yards / 100f
+        val milestones = (15 until 100 step 15).count { yardsGained ->
+            leadingEdge <= camera.worldYAtYardsToGoal((100 - yardsGained).toFloat())
         }
-        val targetCount = 1 + milestones
-        while (defenders.size < targetCount) {
+        val wavesAlreadyHere = defenders.size / defendersPerWave - 1
+        for (wave in wavesAlreadyHere until milestones) {
+            defenders = defenders + reinforcementWave(wave, runner)
+        }
+    }
+
+    /** Alternate sideline pairs with one upfield and one behind the runner. */
+    private fun reinforcementWave(wave: Int, runner: Player): List<Player> {
+        val radius = runner.radiusIn(size)
+        fun at(position: FieldVector) =
+            Player(camera.screenToWorld(position), playerRadius).constrainedTo(camera.fieldSize)
+
+        if (defendersPerWave == 1) {
             val lanes = listOf(0.2f, 0.8f, 0.4f, 0.6f)
-            val x = size.width * lanes[(defenders.size - 1) % lanes.size]
-            val radius = runner.radiusIn(size)
-            val entry = camera.screenToWorld(FieldVector(x, -2f * radius))
-            defenders = defenders + Player(entry, playerRadius).constrainedTo(camera.fieldSize)
+            return listOf(at(FieldVector(size.width * lanes[wave % lanes.size], -2f * radius)))
+        }
+
+        val alongSidelines = wave % 2 == 0
+        val lane = if (wave % 4 < 2) 0.28f else 0.72f
+        val entries = if (alongSidelines) {
+            listOf(
+                FieldVector(radius, size.height * lane),
+                FieldVector(size.width - radius, size.height * (1f - lane)),
+            )
+        } else {
+            listOf(
+                FieldVector(size.width * lane, -2f * radius),
+                FieldVector(size.width * (1f - lane), size.height + 2f * radius),
+            )
+        }
+        return entries.map { entry ->
+            val defender = at(entry)
+            // Move along the same edge if the runner is close to the planned entrance.
+            if ((defender.position - runner.position).getDistance() >= 4f * radius) defender
+            else at(
+                if (alongSidelines) FieldVector(entry.x, size.height - entry.y)
+                else FieldVector(size.width - entry.x, entry.y),
+            )
         }
     }
 
@@ -330,4 +395,8 @@ class ArenaState(
         val defenderPosition: FieldVector,
     )
 
+
+    private companion object {
+        val upfield = FieldVector(0f, -1f)
+    }
 }

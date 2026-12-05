@@ -49,10 +49,11 @@ fun Modifier.touchControls(state: TouchState): Modifier {
                 }
                 if (!change.pressed) {
                     if (dragging) {
-                        val velocity = if (down.type == PointerType.Touch) {
-                            tracker.velocityAtRelease(change.uptimeMillis)
-                        } else Offset.Zero
-                        state.release(velocity)
+                        if (down.type == PointerType.Touch) {
+                            state.release(tracker.velocityAtRelease(change.uptimeMillis))
+                        } else {
+                            state.clear()
+                        }
                         change.consume()
                     }
                     break

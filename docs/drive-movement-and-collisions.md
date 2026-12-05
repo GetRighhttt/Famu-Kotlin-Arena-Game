@@ -1,7 +1,8 @@
 # Drive movement and collisions
 
 Hold a drag to keep steering. Swipe and lift quickly to fling the runner in the
-direction your finger was moving. A slow release stops steering. Both gestures
+direction your finger was moving. A slow release outside the dead zone coasts
+briefly in the drag direction. Both gestures
 take place on the field, so you can still tap a move with your other thumb.
 
 ## From touch to movement
@@ -14,12 +15,13 @@ the field scrolls.
 A fling measures **velocity** from recent pointer positions. A finger traveling
 24 pixels in 40 milliseconds is moving at approximately 600 pixels per second.
 That value describes the gesture. The game uses it to choose a direction and
-a starting speed. A touch release needs at least 420 dp per second, with finger
+a starting speed. A fast fling needs at least 420 dp per second, with finger
 motion in the last 50 ms. From that threshold up to 1,200 dp per second, the
 runner's starting speed rises from 0.8 to 1.6 times normal running speed.
-Momentum fades to zero over 220 ms, which gives about 21 to 42 dp of travel on
-a clear field at the current 240 dp per second running speed. Touch the field
-again or start keyboard steering to cancel the fling.
+Momentum fades to zero over 280 ms, which gives about 29 to 58 dp of travel on
+a clear field at the current 260 dp per second running speed. A slow release
+outside the dead zone coasts about 6 dp over 160 ms. Touch the field again
+or start keyboard steering to cancel the remaining motion.
 
 Each frame spends only its share of the fling. In the simple case of constant
 speed, distance is speed multiplied by elapsed seconds. During a linear
@@ -40,18 +42,17 @@ for a clear path with no extra sideways steering.
 | Move | Burst distance | Strike time | Burst direction |
 | --- | --- | --- | --- |
 | Juke | 100 dp | 180 ms | Left or right, based on the button pressed |
-| Spin | 84 dp | 210 ms | The current steering direction, or upfield if the runner is idle |
-| Truck | 120 dp | 240 ms | Upfield |
+| Spin | 84 dp | 210 ms | The direction the runner is facing |
 
-The burst heading stays fixed. You can steer a little across it during the
+The runner keeps facing the last steering direction after input stops. A new
+drive starts facing upfield. The burst heading stays fixed. You can steer a little across it during the
 strike, then steer freely again during recovery. A boundary or a tackle can
 shorten the move.
 
 The runner covers most of the distance up front and eases out near the end.
 The engine takes the difference between two positions on the travel curve to
-find the distance for each step. In a clear Truck, the midpoint of the strike
-is 75% of its distance. It moves 90 dp in the first 120 ms and 30 dp in the
-next 120 ms. The same curve works when the frame timing changes.
+find the distance for each step. At the midpoint of a clear Spin strike, the runner has covered 75% of its
+distance. It moves 63 dp in the first 105 ms and 21 dp in the next 105 ms. The same curve works when the frame timing changes.
 
 Each move runs through windup, strike, and recovery. When recovery ends,
 the runner can repeat that move or start another one right away. The game loop
@@ -88,16 +89,13 @@ was reached first. [SweptContact.kt](../gameCore/src/commonMain/kotlin/com/stefa
 
 ## How knockback reaches the next defender
 
-During a move's strike window, the angle of contact decides whether a hit
-qualifies for a push. Truck can push a defender in front. Spin and Juke use
-side contact. Each move gets one direct push from the runner. Truck can reach
-up to three defenders, with straight-on pushes of 5, 2.5, and 1.25 yards. Spin can
-reach two, with pushes of 3 and 1.5 yards. Juke gives its one defender a
-2-yard bump.
+During a move’s strike window, side contact can push a defender. Juke gives
+one defender a 2-yard bump. Spin gives the first defender a 3-yard push that
+can transfer to a second defender for up to 1.5 yards.
 
 ```text
-runner → defender 1 → defender 2 → defender 3
-              first hit       weaker transfers →
+runner → defender 1 → defender 2
+          first hit    weaker transfer
 ```
 
 The arrows require contact. When a shoved player reaches a second defender,
@@ -123,7 +121,7 @@ instant resolve the transfer first.
 The camera defines how many world pixels fit between the goal lines. To
 convert yards into world distance, multiply the yards by
 `FieldCamera.playingHeight / 100`. On a field with 1,400 playing pixels,
-five yards is 70 pixels, 2.5 is 35, and 1.25 is 17.5. These are distance budgets.
+three yards is 42 pixels and 1.5 yards is 21 pixels. These are distance budgets.
 An angled hit can transfer less, and a field boundary limits how far players
 can slide. [DefenderKnockbacks.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/DefenderKnockbacks.kt) · [ArenaState.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt) · [FieldCamera.kt](../gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt)
 
@@ -137,7 +135,7 @@ uses the engine's current positions. [ArenaUiState.kt](../shared/src/commonMain/
 
 ## Try it
 
-- Truck into defenders lined up in the same lane. Compare that with a drive
+- Spin past closely spaced defenders. Compare that with a drive
   where the defenders have room between them. Predict which defenders will
   actually touch before looking at the result.
 - Fling across a clear part of the field, then drag in the same direction and

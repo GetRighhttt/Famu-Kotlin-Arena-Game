@@ -7,4 +7,4 @@ package com.stefan.neonarena.ui.arena
  * @author Stefan Bayne
  * @since 2026-12-05
  */
-enum class RunnerMoveUi { JukeLeft, JukeRight, Spin, Truck }
+enum class RunnerMoveUi { JukeLeft, Spin, JukeRight }

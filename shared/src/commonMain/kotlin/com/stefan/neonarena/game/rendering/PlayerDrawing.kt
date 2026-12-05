@@ -25,14 +25,16 @@ fun DrawScope.drawPlayer(
     move: RunnerMoveUi? = null,
     moveProgress: Float = 0f,
     tackleProgress: Float? = null,
+    facingDegrees: Float = 0f,
+    stride: Float = 0f,
 ) {
     val progress = moveProgress.coerceIn(0f, 1f)
     val tackle = tackleProgress?.coerceIn(0f, 1f)
     val pose = runnerPose(move, progress, tackle)
     drawRunnerMotion(player, move, progress, tackle)
     drawFootballPlayer(
-        player, jersey = color, helmet = GameColors.famuGreen, heading = pose.heading,
-        carriesBall = true, widthScale = pose.widthScale, lengthScale = pose.lengthScale,
+        player, jersey = color, helmet = GameColors.famuGreen, heading = facingDegrees + pose.heading,
+        carriesBall = true, widthScale = pose.widthScale, lengthScale = pose.lengthScale, stride = stride,
     )
 }
 
@@ -57,11 +59,6 @@ private fun runnerPose(move: RunnerMoveUi?, progress: Float, tackle: Float?): Ru
             val turn = easeBetween(progress, 0.155f, 0.65f)
             val tuck = poseEnvelope(progress, 0.1f, 0.38f, 0.76f)
             RunnerPose(360f * turn - 15f * windup, 1f - 0.23f * tuck, 1f - 0.12f * tuck)
-        }
-        RunnerMoveUi.Truck -> {
-            val brace = poseEnvelope(progress, 0f, 0.19f, 0.48f)
-            val drive = poseEnvelope(progress, 0.19f, 0.33f, 0.84f)
-            RunnerPose(0f, 1f + 0.16f * drive, 1f - 0.23f * brace + 0.1f * drive)
         }
         null -> standingPose
     }
@@ -115,18 +112,6 @@ private fun DrawScope.drawRunnerMotion(player: PlayerUi, move: RunnerMoveUi?, pr
                 style = Stroke(width = 1.5f * unit, cap = StrokeCap.Round),
             )
         }
-        RunnerMoveUi.Truck -> {
-            val drive = poseEnvelope(progress, 0.19f, 0.36f, 0.74f)
-            if (drive <= 0f) return
-            val chalk = GameColors.cream.copy(alpha = 0.56f * drive)
-            for (side in -1..1 step 2) {
-                drawLine(
-                    chalk, center + Offset(side * 15f * unit, 8f * unit),
-                    center + Offset(side * 18f * unit, 22f * unit),
-                    strokeWidth = 1.8f * unit, cap = StrokeCap.Round,
-                )
-            }
-        }
         null -> Unit
     }
 }
@@ -154,6 +139,7 @@ internal fun DrawScope.drawFootballPlayer(
     carriesBall: Boolean,
     widthScale: Float = 1f,
     lengthScale: Float = 1f,
+    stride: Float = 0f,
 ) {
     val scale = minOf(player.radius, size.minDimension / 2f) / 18f
     if (scale <= 0f) return
@@ -166,11 +152,12 @@ internal fun DrawScope.drawFootballPlayer(
         // The feet and gloves sit underneath the jersey and shoulder pads.
         for (side in -1..1 step 2) {
             val x = side.toFloat()
-            val footY = if (side < 0) 11f else 14f
+            val footY = 12.5f + x * (1.5f + 5f * stride)
+            val gloveY = 5f - x * 4f * stride
             drawLine(gear, Offset(x * 5f, 5f), Offset(x * 6f, footY), 4.5f, StrokeCap.Round)
             drawLine(Color.White, Offset(x * 4f, 4f), Offset(x * 6f, footY - 3f), 5f, StrokeCap.Round)
-            drawLine(jersey, Offset(x * 10f, -3f), Offset(x * 13f, 3f), 6f, StrokeCap.Round)
-            drawCircle(Color.White, radius = 2.6f, center = Offset(x * 13f, 5f))
+            drawLine(jersey, Offset(x * 10f, -3f), Offset(x * 13f, gloveY - 2f), 6f, StrokeCap.Round)
+            drawCircle(Color.White, radius = 2.6f, center = Offset(x * 13f, gloveY))
         }
         drawOval(jersey, Offset(-8f, -6f), Size(16f, 17f))
         drawOval(jersey, Offset(-14f, -7f), Size(28f, 11f))

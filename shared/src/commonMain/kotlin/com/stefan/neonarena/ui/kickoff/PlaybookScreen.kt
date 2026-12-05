@@ -1,5 +1,8 @@
 package com.stefan.neonarena.ui.kickoff
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -17,8 +20,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -32,6 +37,9 @@ import com.stefan.neonarena.ui.arena.ArenaUiState.PlayerUi
 import com.stefan.neonarena.game.rendering.drawDefender
 import com.stefan.neonarena.game.rendering.drawPlayer
 import com.stefan.neonarena.ui.theme.GameColors
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.sin
 
 private enum class PlaybookPage(val title: String) {
     Runner("Carry the ball"),
@@ -109,7 +117,7 @@ private fun PageInstructions(page: PlaybookPage, useKeyboardHints: Boolean, modi
         } else {
             "You're FAMU in orange. Drag and hold to steer as the field scrolls. Lift your finger to stop steering."
         }
-        PlaybookPage.Defense -> "BCU starts with one defender. Another joins every 10 yards you reach. One tackle ends the drive."
+        PlaybookPage.Defense -> "Two Wildcats give chase once you pass your own 1-yard line. Two more join every 15 yards from different sides. One tackle ends the drive."
         PlaybookPage.Goal -> "When the Rattlers end zone comes into view, run across the goal line for a touchdown."
     }
     key(page) {
@@ -133,6 +141,10 @@ private fun PageInstructions(page: PlaybookPage, useKeyboardHints: Boolean, modi
  */
 @Composable
 private fun PlayDiagram(page: PlaybookPage, modifier: Modifier) {
+    val progress = remember(page) { Animatable(0f) }
+    LaunchedEffect(progress) {
+        progress.animateTo(1f, tween(durationMillis = 2600, delayMillis = 180, easing = LinearEasing))
+    }
     Canvas(modifier.background(GameColors.arenaSurface).clipToBounds()) {
         val band = size.height / 4f
         val chalk = GameColors.fieldLine.copy(alpha = 0.4f)
@@ -175,11 +187,23 @@ private fun PlayDiagram(page: PlaybookPage, modifier: Modifier) {
         drawLine(GameColors.cream, finish, finish + Offset(-tip, tip), 3.dp.toPx(), StrokeCap.Round)
         drawLine(GameColors.cream, finish, finish + Offset(tip, tip), 3.dp.toPx(), StrokeCap.Round)
         val radius = minOf(48.dp.toPx(), size.minDimension * 0.16f)
-        drawCircle(GameColors.famuOrange, radius * 1.13f, start, style = Stroke(width = 2.dp.toPx()))
-        drawPlayer(PlayerUi(start, radius))
+        val measure = PathMeasure().apply { setPath(route, forceClosed = false) }
+        val fraction = progress.value
+        val distance = measure.length * fraction
+        val runner = measure.getPosition(distance)
+        val tangent = measure.getTangent(distance)
+        val heading = (atan2(tangent.x, -tangent.y) * 180.0 / PI).toFloat()
+        val stride = sin(fraction * 14f * PI.toFloat())
+        drawCircle(GameColors.famuOrange, radius * 1.13f, runner, style = Stroke(width = 2.dp.toPx()))
+        drawPlayer(PlayerUi(runner, radius), facingDegrees = heading, stride = stride)
         if (page == PlaybookPage.Defense) {
-            for (lane in listOf(0.32f, 0.78f)) {
-                drawDefender(PlayerUi(Offset(size.width * lane, size.height * 0.36f), radius), start)
+            for ((index, lane) in listOf(0.24f, 0.79f).withIndex()) {
+                val approach = lerp(
+                    Offset(size.width * lane, size.height * 0.32f),
+                    Offset(size.width * (if (index == 0) 0.46f else 0.69f), size.height * (if (index == 0) 0.61f else 0.44f)),
+                    fraction,
+                )
+                drawDefender(PlayerUi(approach, radius), runner, stride = if (index == 0) stride else -stride)
             }
         }
     }

@@ -24,7 +24,7 @@ class ArenaStateTest {
         assertFalse(state.isReady)
         state.resize(FieldSize(1000f, 1000f))
         assertTrue(state.isReady)
-        assertEquals(FieldVector(500f, 850f), state.player?.position)
+        assertEquals(FieldVector(500f, 940f), state.player?.position)
         assertEquals(FieldVector(500f, 150f), state.defenders.firstOrNull()?.position)
     }
 
@@ -39,21 +39,25 @@ class ArenaStateTest {
     }
 
     @Test
-    fun openingHeadStartLetsTheRunnerMoveBeforeTheChase() {
-        val state = ArenaState(18f, fieldScreens = 1f, openingDelaySeconds = 0.55)
+    fun defenseStartsPastTheOneYardLineAndKeepsChasingAfterARetreat() {
+        val state = ArenaState(18f, fieldScreens = 1f, defenderStartYards = 1f)
         state.resize(FieldSize(1000f, 1000f))
-        val startingDefender = state.defenders.single().position
-        state.update(FieldVector(1f, 0f), 240f, 140f, 0.5f)
-        assertEquals(FieldVector(620f, 850f), state.player?.position)
-        assertEquals(startingDefender, state.defenders.single().position)
+        val kickoff = state.defenders.single().position
+        val line = state.camera.worldYAtYardsToGoal(99f)
+        state.movePlayerTo(FieldVector(500f, line + 18f))
+        state.update(FieldVector.Zero, 0f, 140f, 10f)
+        assertEquals(kickoff, state.defenders.single().position)
 
-        // Only the 0.05 seconds after the head start can move the defender.
-        state.update(FieldVector.Zero, 240f, 140f, 0.1f)
-        assertEquals(7f, (state.defenders.single().position - startingDefender).getDistance(), absoluteTolerance = 0.001f)
+        state.movePlayerTo(FieldVector(500f, line + 28f))
+        state.update(FieldVector(0f, -1f), 20f, 140f, 1f)
+        assertEquals(kickoff.y + 70f, state.defenders.single().position.y, absoluteTolerance = 0.001f)
+        state.movePlayerTo(FieldVector(500f, line + 28f))
+        state.update(FieldVector.Zero, 0f, 140f, 0.1f)
+        assertEquals(kickoff.y + 84f, state.defenders.single().position.y, absoluteTolerance = 0.001f)
 
         state.restart()
-        state.update(FieldVector.Zero, 240f, 140f, 0.5f)
-        assertEquals(startingDefender, state.defenders.single().position)
+        state.update(FieldVector.Zero, 0f, 140f, 10f)
+        assertEquals(kickoff, state.defenders.single().position)
     }
 
     @Test
@@ -61,7 +65,7 @@ class ArenaStateTest {
         val state = ArenaState(18f, fieldScreens = 1f)
         state.resize(FieldSize(1000f, 1000f))
         state.update(FieldVector(1f, 0f), 240f, 140f, 0.05f)
-        assertEquals(FieldVector(512f, 850f), state.player?.position)
+        assertEquals(FieldVector(512f, 940f), state.player?.position)
         val defender = assertNotNull(state.defenders.firstOrNull())
         assertTrue(defender.position.x > 500f)
         assertTrue(defender.position.y > 150f)
@@ -72,7 +76,7 @@ class ArenaStateTest {
         val state = ArenaState(18f, fieldScreens = 1f)
         state.resize(FieldSize(1000f, 1000f))
         state.update(FieldVector.Zero, 240f, 140f, 0.05f)
-        assertEquals(FieldVector(500f, 850f), state.player?.position)
+        assertEquals(FieldVector(500f, 940f), state.player?.position)
         assertEquals(FieldVector(500f, 157f), state.defenders.firstOrNull()?.position)
     }
 
@@ -138,10 +142,10 @@ class ArenaStateTest {
         state.restart()
         assertEquals(RunStatus.Running, state.status)
         assertTrue(state.isRunning)
-        assertEquals(FieldVector(500f, 850f), state.player?.position)
+        assertEquals(FieldVector(500f, 940f), state.player?.position)
         assertEquals(FieldVector(500f, 150f), state.defenders.firstOrNull()?.position)
         state.update(FieldVector(1f, 0f), 240f, 140f, 0.05f)
-        assertEquals(FieldVector(512f, 850f), state.player?.position)
+        assertEquals(FieldVector(512f, 940f), state.player?.position)
     }
 
     @Test

@@ -8,16 +8,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,12 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,8 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.stefan.neonarena.ui.theme.GameColors
 
 /**
- * Shows move availability beside the field. The game engine owns the active
- * move, so touch and keyboard follow the same rules.
+ * Keeps the centered move actions below the field. The shared engine decides
+ * when an action is available, so buttons and keyboard input follow the same rules.
  *
  * @author Stefan Bayne
  * @since 2026-12-05
@@ -55,57 +50,21 @@ import com.stefan.neonarena.ui.theme.GameColors
 @Composable
 internal fun RunnerMoveControls(
     activeMove: RunnerMoveUi?,
+    lastUsedMove: RunnerMoveUi?,
     enabled: Boolean,
     onMove: (RunnerMoveUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-        val largeText = LocalDensity.current.fontScale >= 1.35f
-        val shortWindow = maxHeight < 120.dp || windowHeight > 0.dp && windowHeight < 440.dp
-
-        val button: @Composable (RunnerMoveUi, Modifier) -> Unit = { move, buttonModifier ->
-            MoveButton(move, activeMove, enabled, onMove, buttonModifier)
-        }
-
-        when {
-            maxWidth < 232.dp || largeText && maxWidth < 400.dp -> {
-                Column(Modifier.widthIn(max = 340.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MoveRow(RunnerMoveUi.JukeLeft, RunnerMoveUi.JukeRight, button)
-                    MoveRow(RunnerMoveUi.Spin, RunnerMoveUi.Truck, button)
-                }
-            }
-            shortWindow || maxWidth < 270.dp || largeText -> {
-                Row(Modifier.widthIn(max = 500.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    button(RunnerMoveUi.JukeLeft, Modifier.weight(1f))
-                    button(RunnerMoveUi.Spin, Modifier.weight(1f))
-                    button(RunnerMoveUi.Truck, Modifier.weight(1f))
-                    button(RunnerMoveUi.JukeRight, Modifier.weight(1f))
-                }
-            }
-            else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    button(RunnerMoveUi.JukeLeft, Modifier.width(84.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        button(RunnerMoveUi.Spin, Modifier.width(84.dp))
-                        button(RunnerMoveUi.Truck, Modifier.width(84.dp))
-                    }
-                    button(RunnerMoveUi.JukeRight, Modifier.width(84.dp))
-                }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (move in RunnerMoveUi.entries) {
+                MoveButton(move, activeMove, lastUsedMove, enabled, onMove, Modifier.weight(1f))
             }
         }
-    }
-}
-
-@Composable
-private fun MoveRow(
-    first: RunnerMoveUi,
-    second: RunnerMoveUi,
-    button: @Composable (RunnerMoveUi, Modifier) -> Unit,
-) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        button(first, Modifier.weight(1f))
-        button(second, Modifier.weight(1f))
     }
 }
 
@@ -113,46 +72,48 @@ private fun MoveRow(
 private fun MoveButton(
     move: RunnerMoveUi,
     activeMove: RunnerMoveUi?,
+    lastUsedMove: RunnerMoveUi?,
     enabled: Boolean,
     onMove: (RunnerMoveUi) -> Unit,
     modifier: Modifier,
 ) {
     val active = enabled && move == activeMove
     val ready = enabled && activeMove == null
-    val label = when (move) {
-        RunnerMoveUi.JukeLeft, RunnerMoveUi.JukeRight -> "Juke"
-        RunnerMoveUi.Spin -> "Spin"
-        RunnerMoveUi.Truck -> "Truck"
-    }
+    val highlighted = enabled && move == lastUsedMove
+    val label = if (move == RunnerMoveUi.Spin) "Spin" else "Juke"
     val spokenLabel = when (move) {
         RunnerMoveUi.JukeLeft -> "Juke left"
         RunnerMoveUi.JukeRight -> "Juke right"
-        else -> label
+        RunnerMoveUi.Spin -> "Spin"
     }
     val spokenStatus = when {
         !enabled -> "Unavailable outside a drive"
         active -> "Active"
+        ready && highlighted -> "Last used, ready"
         ready -> "Ready"
         else -> "Available after the current move"
     }
-    val accent = if (move == RunnerMoveUi.Truck) GameColors.famuOrange else GameColors.fieldLine
-    val edge = if (ready || active) accent else GameColors.rail
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val surface = when {
+        pressed && highlighted -> GameColors.famuOrange.copy(alpha = 0.78f)
+        highlighted -> GameColors.famuOrange
+        pressed -> GameColors.cream.copy(alpha = 0.22f)
+        ready -> GameColors.cream.copy(alpha = 0.11f)
+        else -> GameColors.cream.copy(alpha = 0.05f)
+    }
     val ink = when {
-        active -> GameColors.background
+        highlighted -> GameColors.background
         ready -> GameColors.cream
         else -> GameColors.fieldLine.copy(alpha = 0.67f)
     }
-    val face = when {
-        active -> Brush.verticalGradient(listOf(GameColors.bcuGold, GameColors.famuOrange))
-        ready -> Brush.verticalGradient(listOf(GameColors.turfBand, GameColors.background))
-        else -> Brush.verticalGradient(listOf(GameColors.arenaSurface, GameColors.background))
-    }
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val depressed = pressed || active
+    val shape = RoundedCornerShape(percent = 50)
 
-    Box(
-        modifier = modifier.defaultMinSize(minWidth = 48.dp)
+    Column(
+        modifier.defaultMinSize(minWidth = 48.dp, minHeight = 54.dp)
+            .clip(shape)
+            .background(surface)
+            .border(1.dp, GameColors.cream.copy(alpha = if (active) 0.7f else 0.12f), shape)
             .semantics {
                 contentDescription = spokenLabel
                 stateDescription = spokenStatus
@@ -164,42 +125,16 @@ private fun MoveButton(
                 role = Role.Button,
                 onClick = { onMove(move) },
             )
-            .background(edge.copy(alpha = 0.46f), moveButtonShape)
-            .padding(top = if (depressed) 3.dp else 0.dp, bottom = if (depressed) 1.dp else 4.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .clip(moveButtonShape)
-                .background(face)
-                .border(1.dp, edge, moveButtonShape)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-        ) {
-            MoveGlyph(move, if (ready) accent else ink)
-            BasicText(
-                label.uppercase(), Modifier.clearAndSetSemantics { },
-                style = TextStyle(
-                    color = ink, fontSize = 11.sp, fontWeight = FontWeight.Black,
-                    letterSpacing = 0.8.sp, textAlign = TextAlign.Center,
-                ),
-            )
-        }
+        MoveGlyph(move, ink)
+        BasicText(
+            label, Modifier.clearAndSetSemantics { },
+            style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        )
     }
-}
-
-private val moveButtonShape = GenericShape { size, _ ->
-    val corner = size.minDimension * 0.19f
-    moveTo(corner, 0f)
-    lineTo(size.width - corner, 0f)
-    lineTo(size.width, corner)
-    lineTo(size.width, size.height - corner)
-    lineTo(size.width - corner, size.height)
-    lineTo(corner, size.height)
-    lineTo(0f, size.height - corner)
-    lineTo(0f, corner)
-    close()
 }
 
 @Composable
@@ -214,14 +149,12 @@ private fun MoveGlyph(move: RunnerMoveUi, ink: Color) {
         }
         when (move) {
             RunnerMoveUi.JukeLeft, RunnerMoveUi.JukeRight -> {
-                val toLeft = move == RunnerMoveUi.JukeLeft
-                val tip = if (toLeft) 0.16f else 0.84f
-                val stem = if (toLeft) 0.83f else 0.17f
-                val bend = if (toLeft) 0.43f else 0.57f
-                mark(stem, 0.78f, bend, 0.38f)
-                mark(bend, 0.38f, tip, 0.38f)
-                mark(tip, 0.38f, bend, 0.14f)
-                mark(tip, 0.38f, bend, 0.62f)
+                val left = move == RunnerMoveUi.JukeLeft
+                val tip = if (left) 0.15f else 0.85f
+                val bend = if (left) 0.47f else 0.53f
+                mark(1f - tip, 0.50f, tip, 0.50f)
+                mark(tip, 0.50f, bend, 0.18f)
+                mark(tip, 0.50f, bend, 0.82f)
             }
             RunnerMoveUi.Spin -> {
                 drawArc(
@@ -232,12 +165,6 @@ private fun MoveGlyph(move: RunnerMoveUi, ink: Color) {
                 )
                 mark(0.76f, 0.30f, 0.76f, 0.10f)
                 mark(0.76f, 0.30f, 0.56f, 0.29f)
-            }
-            RunnerMoveUi.Truck -> {
-                mark(0.16f, 0.45f, 0.50f, 0.14f)
-                mark(0.50f, 0.14f, 0.84f, 0.45f)
-                mark(0.16f, 0.83f, 0.50f, 0.52f)
-                mark(0.50f, 0.52f, 0.84f, 0.83f)
             }
         }
     }

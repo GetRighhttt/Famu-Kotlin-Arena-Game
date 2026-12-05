@@ -22,10 +22,10 @@ class RunnerMovesTest {
         val arena = newArena()
         assertTrue(arena.tryMove(RunnerMove.JukeLeft))
         assertEquals(RunnerMove.JukeLeft, arena.activeMove?.move)
-        assertFalse(arena.tryMove(RunnerMove.Truck))
+        assertFalse(arena.tryMove(RunnerMove.Spin))
 
         idle(arena, 0.2f)
-        assertFalse(arena.tryMove(RunnerMove.Truck))
+        assertFalse(arena.tryMove(RunnerMove.Spin))
         idle(arena, 0.18f)
         assertNull(arena.activeMove)
         assertTrue(arena.tryMove(RunnerMove.JukeRight))
@@ -42,33 +42,36 @@ class RunnerMovesTest {
     }
 
     @Test
-    fun frontContactDuringTruckPushesDefenderByFiveYards() {
+    fun spinFollowsTheLastSteeringDirectionAfterRelease() {
         val arena = newArena()
-        arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(500f, 190f)))
-        assertTrue(arena.tryMove(RunnerMove.Truck))
-        idle(arena, 0.09f)
+        val left = FieldVector(-1f, 0f)
+        arena.update(left, runnerSpeed = 260f, defenderSpeed = 0f, elapsedSeconds = 0.1f)
+        val before = arena.player!!.position
+        idle(arena, 0.3f)
+        assertEquals(left, arena.runnerFacing)
+        assertTrue(arena.tryMove(RunnerMove.Spin))
+        idle(arena, 0.5f)
 
-        arena.update(FieldVector.Zero, runnerSpeed = 240f, defenderSpeed = 0f, elapsedSeconds = 0.05f)
+        assertEquals(before.x - 84f, arena.player!!.position.x, absoluteTolerance = 0.002f)
+        assertEquals(before.y, arena.player!!.position.y)
+        assertEquals(left, arena.runnerFacing)
+
+        arena.restart()
+        assertEquals(FieldVector(0f, -1f), arena.runnerFacing)
+    }
+
+    @Test
+    fun spinCanPushAPlayerOnSideContact() {
+        val arena = newArena()
+        arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(410f, 150f)))
+        assertTrue(arena.tryMove(RunnerMove.Spin, FieldVector(1f, 0f)))
+        idle(arena, 0.17f)
         assertEquals(setOf(0), arena.knockedBackDefenderIndices)
         assertEquals(RunStatus.Running, arena.status)
         idle(arena, 0.32f)
 
-        val expected = arena.camera.offsetY + 150f - 5f * arena.camera.playingHeight / 100f
-        assertEquals(expected, arena.defenders.first().position.y, absoluteTolerance = 0.001f)
-        assertEquals(RunStatus.Running, arena.status)
-    }
-
-    @Test
-    fun sideContactStillTacklesDuringTruck() {
-        val arena = newArena()
-        arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(536.001f, 150f)))
-        assertTrue(arena.tryMove(RunnerMove.Truck))
-        idle(arena, 0.09f)
-
-        arena.update(FieldVector.Zero, runnerSpeed = 0f, defenderSpeed = 140f, elapsedSeconds = 0.05f)
-
-        assertEquals(RunStatus.Tackled, arena.status)
-        assertTrue(arena.knockedBackDefenderIndices.isEmpty())
+        val expected = 500f + 3f * arena.camera.playingHeight / 100f
+        assertEquals(expected, arena.defenders.first().position.x, absoluteTolerance = 0.002f)
     }
 
     @Test
@@ -87,35 +90,13 @@ class RunnerMovesTest {
     @Test
     fun restartClearsTheActiveMove() {
         val arena = newArena()
-        assertTrue(arena.tryMove(RunnerMove.Truck))
+        assertTrue(arena.tryMove(RunnerMove.Spin))
 
         arena.restart()
 
         assertNull(arena.activeMove)
         assertTrue(arena.knockedBackDefenderIndices.isEmpty())
-        assertTrue(arena.tryMove(RunnerMove.Truck))
-    }
-
-    @Test
-    fun truckSlidesOneDefenderIntoAnotherDuringARealDrive() {
-        val arena = ArenaState(18f)
-        arena.resize(FieldSize(40f, 1000f))
-        fun tap(y: Float) = arena.movePlayerTo(arena.camera.screenToWorld(FieldVector(20f, y)))
-
-        // Draw chasing defenders together without making contact, then approach from behind.
-        tap(340f)
-        tap(57f)
-        arena.update(FieldVector.Zero, runnerSpeed = 0f, defenderSpeed = 100f, elapsedSeconds = 0.55f)
-        assertEquals(RunStatus.Running, arena.status)
-        tap(138f)
-        assertTrue(arena.tryMove(RunnerMove.Truck))
-        idle(arena, 0.09f)
-        // Observe the rebound before the longer burst reaches the rest of the pack.
-        idle(arena, 0.075f)
-
-        assertEquals(RunStatus.Running, arena.status)
-        assertTrue(0 in arena.knockedBackDefenderIndices)
-        assertTrue(arena.knockedBackDefenderIndices.any { it > 0 })
+        assertTrue(arena.tryMove(RunnerMove.Spin))
     }
 
     @Test
@@ -123,7 +104,7 @@ class RunnerMovesTest {
         val moves = listOf(
             Triple(RunnerMove.JukeLeft, FieldVector.Zero, FieldVector(-100f, 0f)),
             Triple(RunnerMove.Spin, FieldVector(1f, 0f), FieldVector(84f, 0f)),
-            Triple(RunnerMove.Truck, FieldVector.Zero, FieldVector(0f, -120f)),
+            Triple(RunnerMove.Spin, FieldVector.Zero, FieldVector(0f, -84f)),
         )
         for ((move, steering, expected) in moves) {
             for (frames in listOf(1, 60, 120)) {

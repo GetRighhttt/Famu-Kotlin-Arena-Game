@@ -18,9 +18,11 @@ data class ArenaUiState(
     val fieldSize: Size,
     val endZoneHeight: Float,
     val cameraOffsetY: Float,
+    val runnerHeading: Float = 0f,
     val activeMove: RunnerMoveUi? = null,
     val moveProgress: Float = 0f,
     val defenderKnockbackProgress: Map<Int, Float> = emptyMap(),
+    val lastUsedMove: RunnerMoveUi? = null,
 ) {
     enum class Outcome { Tackled, Touchdown }
 

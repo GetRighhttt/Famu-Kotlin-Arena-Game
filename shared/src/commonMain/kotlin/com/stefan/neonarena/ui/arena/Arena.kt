@@ -28,6 +28,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.stefan.neonarena.resources.Res
+import com.stefan.neonarena.resources.end_zone_rattler
+import org.jetbrains.compose.resources.imageResource
 import com.stefan.neonarena.game.input.onArenaTap
 import com.stefan.neonarena.game.input.TouchState
 import com.stefan.neonarena.game.input.touchControls
@@ -54,6 +57,7 @@ fun Arena(
     onMove: ((RunnerMoveUi) -> Unit)? = null,
 ) {
     val textMeasurer = rememberTextMeasurer()
+    val endZoneMark = imageResource(Res.drawable.end_zone_rattler)
     val tackle = remember(state.outcome) { Animatable(0f) }
     LaunchedEffect(state.outcome) {
         if (state.outcome == Outcome.Tackled) tackle.animateTo(1f, tween(durationMillis = 220))
@@ -82,7 +86,10 @@ fun Arena(
                     },
             ) {
                 translate(top = -state.cameraOffsetY) {
-                    drawFootballField(state.fieldSize, state.endZoneHeight, textMeasurer, visibleTop = state.cameraOffsetY)
+                    drawFootballField(
+                        state.fieldSize, state.endZoneHeight, textMeasurer,
+                        visibleTop = state.cameraOffsetY, endZoneMark = endZoneMark,
+                    )
                     state.defenders.forEachIndexed { index, defender ->
                         drawDefender(
                             defender,
@@ -94,6 +101,7 @@ fun Arena(
                         drawPlayer(
                             player,
                             move = state.activeMove,
+                            facingDegrees = state.runnerHeading,
                             moveProgress = state.moveProgress,
                             tackleProgress = if (state.outcome == Outcome.Tackled) tackle.value else null,
                         )
@@ -113,6 +121,7 @@ fun Arena(
         if (onMove != null) {
             RunnerMoveControls(
                 activeMove = state.activeMove,
+                lastUsedMove = state.lastUsedMove,
                 enabled = state.isRunning,
                 onMove = onMove,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
