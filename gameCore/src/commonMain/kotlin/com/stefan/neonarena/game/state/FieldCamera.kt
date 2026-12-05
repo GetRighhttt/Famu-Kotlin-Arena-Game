@@ -1,10 +1,7 @@
 package com.stefan.neonarena.game.state
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import com.stefan.neonarena.game.model.FieldVector
+import com.stefan.neonarena.game.model.FieldSize
 
 /**
  * Views a taller field through a screen-sized viewport, starting at its near end.
@@ -16,11 +13,11 @@ import androidx.compose.ui.geometry.Size
  * @since 2026-11-27
  */
 class FieldCamera(private val fieldScreens: Float = 3f) {
-    var viewport by mutableStateOf(Size.Zero)
+    var viewport = FieldSize.Zero
         private set
-    var offsetY by mutableStateOf(0f)
+    var offsetY = 0f
         private set
-    val fieldSize: Size get() = Size(viewport.width, viewport.height * fieldScreens)
+    val fieldSize: FieldSize get() = FieldSize(viewport.width, viewport.height * fieldScreens)
     val maxOffset: Float get() = fieldSize.height - viewport.height
     val playingHeight: Float get() = fieldSize.height - 2f * endZoneHeight
     val endZoneHeight: Float get() = viewport.height * 0.12f
@@ -30,7 +27,7 @@ class FieldCamera(private val fieldScreens: Float = 3f) {
      * For example, halfway through a 1200-pixel range becomes halfway through a
      * 1600-pixel range. The initial measurement starts at the near end.
      */
-    fun resize(bounds: Size) {
+    fun resize(bounds: FieldSize) {
         val fraction = if (maxOffset > 0f) offsetY / maxOffset else 1f
         viewport = bounds
         offsetY = maxOffset * fraction
@@ -61,9 +58,9 @@ class FieldCamera(private val fieldScreens: Float = 3f) {
     /**
      * A world point at y = 1400 appears at screen y = 200 when offsetY is 1200.
      */
-    fun worldToScreen(position: Offset): Offset = position - Offset(0f, offsetY)
+    fun worldToScreen(position: FieldVector): FieldVector = position - FieldVector(0f, offsetY)
     /**
      * Reverse the camera translation for input measured inside the visible canvas.
      */
-    fun screenToWorld(position: Offset): Offset = position + Offset(0f, offsetY)
+    fun screenToWorld(position: FieldVector): FieldVector = position + FieldVector(0f, offsetY)
 }

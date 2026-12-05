@@ -1,7 +1,5 @@
 package com.stefan.neonarena.game.model
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 
 /**
  * Holds player geometry in pixels and constrains its center to the arena.
@@ -10,22 +8,21 @@ import androidx.compose.ui.geometry.Size
  * @since 2026-11-27
  */
 data class Player(
-    val position: Offset,
+    val position: FieldVector,
     val radius: Float,
 ) {
     // A very small window can be narrower than the player's diameter.
-    fun radiusIn(arenaSize: Size): Float =
+    fun radiusIn(arenaSize: FieldSize): Float =
         minOf(radius, arenaSize.minDimension / 2f).coerceAtLeast(0f)
 
     /**
      * Keep the center at least one visible radius from every edge.
-     * copy creates a new Player value. Replacing ArenaState's observable player with
-     * that value lets Compose see the position change and schedule another draw.
+     * copy creates a new Player value while keeping the original position available.
      */
-    fun constrainedTo(arenaSize: Size): Player {
+    fun constrainedTo(arenaSize: FieldSize): Player {
         val visibleRadius = radiusIn(arenaSize)
         return copy(
-            position = Offset(
+            position = FieldVector(
                 x = position.x.coerceIn(visibleRadius, arenaSize.width - visibleRadius),
                 y = position.y.coerceIn(visibleRadius, arenaSize.height - visibleRadius),
             ),

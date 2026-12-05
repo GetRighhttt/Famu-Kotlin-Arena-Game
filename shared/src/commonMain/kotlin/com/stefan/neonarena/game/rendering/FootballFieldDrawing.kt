@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.stefan.neonarena.ui.theme.GameColors
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Draws the world-sized field, numbered yard lines, one-yard hash marks, end-zone lettering, and goalposts.
@@ -28,7 +30,12 @@ import com.stefan.neonarena.ui.theme.GameColors
  * @author Stefan Bayne
  * @since 2026-11-27
  */
-fun DrawScope.drawFootballField(fieldSize: Size, endZoneHeight: Float, textMeasurer: TextMeasurer) {
+fun DrawScope.drawFootballField(
+    fieldSize: Size,
+    endZoneHeight: Float,
+    textMeasurer: TextMeasurer,
+    visibleTop: Float? = null,
+) {
     if (fieldSize.width <= 0f || fieldSize.height <= 0f) return
     drawRect(color = GameColors.arenaSurface, size = fieldSize)
     drawRect(color = GameColors.famuGreen, size = Size(fieldSize.width, endZoneHeight))
@@ -56,18 +63,32 @@ fun DrawScope.drawFootballField(fieldSize: Size, endZoneHeight: Float, textMeasu
     val hashWidth = minOf(8.dp.toPx(), fieldSize.width * 0.025f)
     val yardHeight = sectionHeight / 10f
     val markingWidth = minOf(1.5.dp.toPx(), yardHeight * 0.4f)
-    for (yard in 1 until 100) {
+    // Convert the viewport edges to yard indices and keep neighboring rows for clipping.
+    val visibleYards = if (visibleTop != null && yardHeight > 0f) {
+        val first = floor((visibleTop - endZoneHeight) / yardHeight).toInt()
+        val last = ceil((visibleTop + size.height - endZoneHeight) / yardHeight).toInt()
+        maxOf(1, first)..minOf(99, last)
+    } else {
+        1..99
+    }
+    val sidelineInset = minOf(10.dp.toPx(), fieldSize.width * 0.04f)
+    val innerLeft = fieldSize.width * 0.375f
+    val hashCenters = floatArrayOf(sidelineInset, innerLeft, fieldSize.width - innerLeft, fieldSize.width - sidelineInset)
+    val hashMarks = Path()
+    for (yard in visibleYards) {
         if (yard % 10 == 0) continue
         val y = endZoneHeight + yardHeight * yard
         if (yard % 5 == 0) {
             drawLine(GameColors.fieldLine, Offset(0f, y), Offset(fieldSize.width, y), markingWidth)
         } else {
-            val left = fieldSize.width * 0.375f
-            val right = fieldSize.width - left
-            drawLine(GameColors.fieldLine, Offset(left - hashWidth / 2f, y), Offset(left + hashWidth / 2f, y), markingWidth)
-            drawLine(GameColors.fieldLine, Offset(right - hashWidth / 2f, y), Offset(right + hashWidth / 2f, y), markingWidth)
+            for (center in hashCenters) {
+                hashMarks.moveTo(center - hashWidth / 2f, y)
+                hashMarks.lineTo(center + hashWidth / 2f, y)
+            }
         }
     }
+    // All four rows share a stroke, so the sidelines add no separate draw calls.
+    drawPath(hashMarks, GameColors.fieldLine, style = Stroke(width = markingWidth))
     for (yard in 1..9) {
         val number = if (yard <= 5) yard * 10 else (10 - yard) * 10
         val text = textMeasurer.measure(number.toString(), style = TextStyle(

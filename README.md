@@ -53,9 +53,10 @@ Generated with the built-in ImageGen tool.
 
 Use WASD or arrow keys on desktop. On touchscreens, drag away from the point
 where your finger first touched the field and hold to keep moving. Return to
-that point to stop, or release your finger. A mouse drag works too. A tap jumps
-the runner to that spot as a coordinate-learning shortcut. Choose Try again
-after a tackle or touchdown.
+that point or release slowly to stop. Swipe and lift quickly to send the runner
+in that direction for a moment. Holding and dragging with the mouse also steers.
+A tap jumps the runner to that spot as a coordinate-learning shortcut. Choose
+Try again after a tackle or touchdown.
 
 The previews show the `bayne/kickoff-intro` checkpoint. Each lesson below
 describes its own branch, from the circles in the tap lesson to the football
@@ -75,36 +76,53 @@ steady.
 Yard numbers, goalposts, and RATTLERS! lettering use the same world coordinates
 as the field.
 
-Contact stops the run with a tackle. Once the far end is fully revealed,
+The controls below the field activate Juke, Spin, or Truck. On desktop, press
+Q or E to juke left or right, Space to spin, and F to truck. Only one move can
+run at a time. Each move can start once every three seconds, and the two juke
+directions share that timer. A hit during the strike window can push a
+defender if the angle is right. Truck and Spin can carry the push into other
+defenders who are in its path.
+
+A tackle stops the run. Once the far end is fully revealed,
 reaching its goal line scores a touchdown. Either result offers Try again,
 which resets players and camera progress. Scrolling runs only during an active
 run, so a stopped result screen is intentionally stationary.
 
+Follow a swipe into the game loop and work through examples of first contact,
+yardage, and chain knockback in the [drive movement and collision guide](docs/drive-movement-and-collisions.md).
+
 ## Project map
+
+`gameCore` is the Kotlin Multiplatform game engine. It owns the player,
+camera, and tackle rules and builds a `NeonGameCore` framework for Swift.
+The Compose presentation in `shared` uses `ArenaViewModel` to turn an engine
+update into one frame of UI state. This is the first checkpoint toward native
+mobile screens with a shared engine.
 
 | Location | Purpose |
 | --- | --- |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt` | Connects arena state, input, and frame updates |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/model/RunStatus.kt` | Running, tackled, and touchdown states |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerCollision.kt` | Circle contact calculation |
+| `shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt` | Connects screens, input, and frame timing |
+| `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/ArenaViewModel.kt` | Applies drive actions and publishes UI state |
+| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/RunStatus.kt` | Running, tackled, and touchdown states |
+| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerCollision.kt` | Circle contact calculation |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/RunResultOverlay.kt` | Result card and restart action |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt` | World/viewport coordinates and automatic camera motion |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt` | Owns the runner, defenders, field size, and frame updates |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/physics/DefenderMovement.kt` | Pursuit direction and travel distance |
+| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/FieldCamera.kt` | World/viewport coordinates and automatic camera motion |
+| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt` | Owns the runner, defenders, field size, and frame updates |
+| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/DefenderMovement.kt` | Pursuit direction and travel distance |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/rendering/DefenderDrawing.kt` | BCU uniform and heading toward the runner |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/loop/GameLoop.kt` | Frame timing and elapsed-time updates |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerMovement.kt` | Velocity-based movement within arena bounds |
+| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/physics/PlayerMovement.kt` | Velocity-based movement within arena bounds |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/Arena.kt` | Canvas layout and arena rendering |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt` | Drag displacement, dead zone, and direction |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchInput.kt` | Drag gesture lifecycle and cancellation |
+| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt` | Held steering and release momentum |
+| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchInput.kt` | Drag lifecycle, release velocity, and cancellation |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/KeyboardState.kt` | Held movement keys and normalized direction |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/KeyboardInput.kt` | Keyboard events and arena focus |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/ArenaInput.kt` | Reusable tap input modifier extension |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/rendering/PlayerDrawing.kt` | Reusable player drawing extension |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/game/rendering/FootballFieldDrawing.kt` | Field surface, yard lines, hash marks, and end zones |
 | `shared/src/commonMain/kotlin/com/stefan/neonarena/ui/theme/GameColors.kt` | School colors and game surface colors |
-| `shared/src/commonMain/kotlin/com/stefan/neonarena/game/model/Player.kt` | Player data and arena boundary calculations |
-| `shared/src/commonTest/kotlin/com/stefan/neonarena/game/model/PlayerTest.kt` | Boundary calculation tests |
+| `gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/model/Player.kt` | Player data and arena boundary calculations |
+| `gameCore/src/commonTest/kotlin/com/stefan/neonarena/game/model/PlayerTest.kt` | Boundary calculation tests |
 | `shared/src/iosMain/` | Exposes the Compose screen to UIKit |
 | `androidApp/` | Android application and activity |
 | `desktopApp/` | Desktop window and entry point |
@@ -155,7 +173,7 @@ If Android Studio asks for an SDK path, use your local Android SDK installation.
 Run the shared rule tests and desktop rendering tests from the repository root.
 
 ```sh
-./gradlew :shared:jvmTest :desktopApp:jvmTest
+./gradlew :gameCore:jvmTest :shared:jvmTest :desktopApp:jvmTest
 ```
 
 Shared tests cover input direction, movement, boundaries, collisions, and the
@@ -207,26 +225,27 @@ an experiment and a runnable checkpoint.
 Read these files in order on the latest gameplay checkpoint.
 
 1. [App.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt) remembers
-   the arena and input state. `remember` keeps the same object when Compose
-   runs App again. `mutableStateOf` makes changes observable to Compose.
+   the drive ViewModel and input state. `remember` keeps those objects when
+   Compose runs App again.
 2. [GameLoop.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/game/loop/GameLoop.kt)
    waits for the next frame and passes elapsed seconds to App's callback.
 3. [KeyboardState.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/KeyboardState.kt)
    and [TouchState.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/game/input/TouchState.kt)
-   convert held input to a direction. App uses touch while a drag is active.
-   Multiplying direction by speed gives velocity in pixels per second.
-4. [ArenaState.update](shared/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt)
-   advances the camera, moves the runner, checks contact, then moves every defender
-   and checks again. `copy` creates a new Player. Assigning it to observable
-   state lets Compose schedule the work that reads that state again.
+   supply steering input. A held drag supplies a direction, and a fling also
+   supplies a fading speed multiplier. Multiplying the input vector by the
+   runner's base speed gives velocity in pixels per second.
+4. [ArenaState.update](gameCore/src/commonMain/kotlin/com/stefan/neonarena/game/state/ArenaState.kt)
+   advances the camera, moves the runner, checks contact, then moves each defender
+   and checks again. The ViewModel publishes an observable `ArenaUiState` after
+   the engine finishes the update.
 5. [Arena.kt](shared/src/commonMain/kotlin/com/stefan/neonarena/ui/arena/Arena.kt)
    draws field paint and players through the camera offset. The matchup and
    yardage strips sit outside that translation. A stopped run shows its result.
 
 Canvas uses pixels with the origin at the top left. Positive x goes right and
 positive y goes down. App converts dp values to pixels using display density.
-`Offset` holds an x and y pair. The code uses it for positions, displacement,
-and direction, so the meaning depends on the calculation.
+The renderer uses Compose `Offset` for x and y. The engine uses `FieldVector`
+for the same coordinates and directions.
 
 For a concrete frame, a runner moving right at 240 pixels per second for
 1/60 second moves 4 pixels. If the camera advances 0.53 pixels in that frame,
@@ -241,7 +260,7 @@ Its `main()` function starts a Compose application, opens a window, and calls
 `App()` inside that window.
 
 Then read `shared/src/commonMain/kotlin/com/stefan/neonarena/App.kt`.
-`@Composable` lets this function describe UI. It remembers `ArenaState` and
+`@Composable` lets this function describe UI. It remembers `ArenaViewModel` and
 connects input to frame updates. `Arena()` contains the canvas for drawing the
 field, defender, and runner.
 

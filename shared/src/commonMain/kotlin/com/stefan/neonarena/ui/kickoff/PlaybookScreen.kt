@@ -28,7 +28,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stefan.neonarena.game.model.Player
+import com.stefan.neonarena.ui.arena.ArenaUiState.PlayerUi
 import com.stefan.neonarena.game.rendering.drawDefender
 import com.stefan.neonarena.game.rendering.drawPlayer
 import com.stefan.neonarena.ui.theme.GameColors
@@ -176,10 +176,10 @@ private fun PlayDiagram(page: PlaybookPage, modifier: Modifier) {
         drawLine(GameColors.cream, finish, finish + Offset(tip, tip), 3.dp.toPx(), StrokeCap.Round)
         val radius = minOf(48.dp.toPx(), size.minDimension * 0.16f)
         drawCircle(GameColors.famuOrange, radius * 1.13f, start, style = Stroke(width = 2.dp.toPx()))
-        drawPlayer(Player(start, radius))
+        drawPlayer(PlayerUi(start, radius))
         if (page == PlaybookPage.Defense) {
             for (lane in listOf(0.32f, 0.78f)) {
-                drawDefender(Player(Offset(size.width * lane, size.height * 0.36f), radius), start)
+                drawDefender(PlayerUi(Offset(size.width * lane, size.height * 0.36f), radius), start)
             }
         }
     }

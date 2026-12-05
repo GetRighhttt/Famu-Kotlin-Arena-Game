@@ -6,22 +6,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 
 /**
- * Converts displacement from a drag's starting point into a unit direction.
- *
- * The dead zone is in local pixels. Moving back into it stops touch movement;
- * moving farther away changes direction but does not increase running speed.
- * The screen owns this state and clears it on release or cancellation.
+ * Converts a held drag or released fling into steering for the game loop.
+ * Drag direction comes from displacement. Fling direction and strength come
+ * from release velocity, then fade over a fixed amount of simulation time.
  *
  * @author Stefan Bayne
  * @since 2026-11-27
  */
-class TouchState(private val deadZone: Float) {
+class TouchState(private val deadZone: Float, private val pixelsPerDp: Float = 1f) {
     var isDragging by mutableStateOf(false)
         private set
     private var anchor = Offset.Zero
     private var displacement by mutableStateOf(Offset.Zero)
+    private var fling = Offset.Zero
+    private var flingSeconds = 0f
 
     fun start(position: Offset) {
+        cancelFling()
         anchor = position
         displacement = Offset.Zero
         isDragging = true
@@ -31,22 +32,52 @@ class TouchState(private val deadZone: Float) {
         if (isDragging) displacement = position - anchor
     }
 
+    fun release(velocity: Offset) {
+        if (!isDragging) return
+        clear()
+        val speed = velocity.getDistance()
+        if (!speed.isFinite() || speed < 420f * pixelsPerDp) return
+
+        val speedDp = speed / pixelsPerDp
+        val strength = 0.8f + 0.8f * ((speedDp - 420f) / (1200f - 420f)).coerceIn(0f, 1f)
+        fling = velocity / speed * strength
+        flingSeconds = flingDuration
+    }
+
     fun clear() {
         isDragging = false
         displacement = Offset.Zero
+        cancelFling()
+    }
+
+    fun cancelFling() {
+        fling = Offset.Zero
+        flingSeconds = 0f
+    }
+
+    /** Reads the current heading without spending any fling time. */
+    fun direction(): Offset {
+        if (!isDragging) return fling * (flingSeconds / flingDuration)
+        val distance = displacement.getDistance()
+        return if (distance <= deadZone || distance == 0f) Offset.Zero else displacement / distance
     }
 
     /**
-     * Treat the drag as a direction from the original finger-down position.
-     * Inside the dead zone, return zero. Outside it, dividing by distance gives a
-     * unit vector, so dragging farther changes the heading without increasing speed.
+     * Average both ends of the linear decay over the frame. If the fling runs
+     * out mid-frame, the remaining time has zero steering.
      */
-    fun direction(): Offset {
-        val distance = displacement.getDistance()
-        return if (!isDragging || distance <= deadZone || distance == 0f) {
-            Offset.Zero
-        } else {
-            displacement / distance
-        }
+    fun steeringForFrame(elapsedSeconds: Float): Offset {
+        if (isDragging || elapsedSeconds <= 0f || flingSeconds == 0f) return direction()
+        val used = minOf(elapsedSeconds, flingSeconds)
+        val after = flingSeconds - used
+        val frameStrength = (flingSeconds + after) / (2f * flingDuration) * (used / elapsedSeconds)
+        val steering = fling * frameStrength
+        flingSeconds = after
+        if (after == 0f) cancelFling()
+        return steering
+    }
+
+    private companion object {
+        const val flingDuration = 0.22f
     }
 }

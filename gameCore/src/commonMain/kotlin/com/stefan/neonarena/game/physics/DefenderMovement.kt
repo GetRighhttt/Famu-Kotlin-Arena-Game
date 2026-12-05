@@ -1,7 +1,7 @@
 package com.stefan.neonarena.game.physics
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import com.stefan.neonarena.game.model.FieldVector
+import com.stefan.neonarena.game.model.FieldSize
 import com.stefan.neonarena.game.model.Player
 
 /**
@@ -15,7 +15,7 @@ import com.stefan.neonarena.game.model.Player
  * @author Stefan Bayne
  * @since 2026-11-27
  */
-fun Player.chasing(target: Offset, speed: Float, elapsedSeconds: Float, arenaSize: Size): Player {
+fun Player.chasing(target: FieldVector, speed: Float, elapsedSeconds: Float, arenaSize: FieldSize): Player {
     val displacement = target - position
     val distance = displacement.getDistance()
     if (distance == 0f) return constrainedTo(arenaSize)

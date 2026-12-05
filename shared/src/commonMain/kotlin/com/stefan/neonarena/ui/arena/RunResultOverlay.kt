@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stefan.neonarena.game.model.RunStatus
+import com.stefan.neonarena.ui.arena.ArenaUiState.Outcome
 import com.stefan.neonarena.ui.theme.GameColors
 
 /**
@@ -34,10 +34,8 @@ import com.stefan.neonarena.ui.theme.GameColors
  * @since 2026-11-27
  */
 @Composable
-fun RunResultOverlay(status: RunStatus, yardsToGoal: Int, onRestart: () -> Unit) {
-    if (status == RunStatus.Running) return
-
-    val scored = status == RunStatus.Touchdown
+fun RunResultOverlay(status: Outcome, yardsToGoal: Int, onRestart: () -> Unit) {
+    val scored = status == Outcome.Touchdown
     val teamColor = if (scored) GameColors.arenaSurface else GameColors.bcuMaroon
     val unit = if (yardsToGoal == 1) "yard" else "yards"
     Column(
