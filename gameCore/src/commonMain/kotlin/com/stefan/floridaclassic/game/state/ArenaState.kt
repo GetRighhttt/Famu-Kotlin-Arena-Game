@@ -254,7 +254,10 @@ class ArenaState(
                     ?: defender.chasing(runnerEnd.position, speed, pursuitTime, field)
             }
             val transfer = knockbacks.firstTransfer(before, after, size)
-            val contact = firstContact(runnerEnd, swept = true, previousRunner = runner, previousDefenders = before, currentDefenders = after)
+            val contact = firstContact(
+                runnerEnd, swept = true, strike = strike,
+                previousRunner = runner, previousDefenders = before, currentDefenders = after,
+            )
             val transferFirst = transfer != null && (contact == null || transfer.fraction <= contact.fraction)
             val fraction = if (transferFirst) transfer.fraction else contact?.fraction ?: 1f
             val elapsed = step * fraction
@@ -269,7 +272,7 @@ class ArenaState(
 
             if (transferFirst) {
                 knockbacks.transfer(transfer)
-            } else if (contact != null && !tryPush(strike, contact)) {
+            } else if (contact != null && !tryPushContacts(strike, contact)) {
                 status = RunStatus.Tackled
             }
         }
@@ -337,9 +340,9 @@ class ArenaState(
         if (!isReady || status != RunStatus.Running) return
         val runner = player ?: return
         val swept = strike != null || knockbacks.hasPushes
-        var contact = firstContact(runner, swept)
-        if (contact != null && tryPush(strike, contact)) {
-            contact = firstContact(runner, swept)
+        var contact = firstContact(runner, swept, strike)
+        if (contact != null && tryPushContacts(strike, contact)) {
+            contact = firstContact(runner, swept, strike)
         }
 
         if (contact != null) {
@@ -350,19 +353,33 @@ class ArenaState(
         }
     }
 
-    private fun tryPush(strike: RunnerMove?, contact: Contact): Boolean {
-        if (strike == null || !moves.canPush()) return false
-        val direction = strike.pushDirection(contact.defenderPosition - contact.runnerPosition) ?: return false
-        val distance = strike.pushYards * camera.playingHeight / 100f
-        val spinDirection = when {
-            strike != RunnerMove.Spin -> 0f
-            direction.x < 0f -> -1f
-            else -> 1f
+    private fun tryPushContacts(strike: RunnerMove?, contact: Contact): Boolean {
+        if (strike == null) return false
+        val runner = player ?: return false
+        val touching = defenders.indices.filter { index ->
+            if (index in knockbacks) return@filter false
+            val defender = defenders[index]
+            // Swept positions can round to just outside contact at the same impact.
+            val radius = runner.radiusIn(size) + defender.radiusIn(size) + strikeReach + contactTolerance
+            index == contact.index || (defender.position - runner.position).getDistanceSquared() <= radius * radius
         }
+        val firstDirection = strike.pushDirection(contact.defenderPosition - contact.runnerPosition)
+        if (touching.size == 1 && firstDirection == null) return false
+
+        val distance = strike.pushYards * camera.playingHeight / 100f
         // 600 dp/s starts close to 10 dp per frame at 60 Hz. The glide eases from there.
         val extraInitialSpeed = 600f * playerRadius / 18f
-        knockbacks.start(contact.index, direction, distance, strike.chainLimit, extraInitialSpeed, spinDirection)
-        moves.spendHit()
+        for (index in touching) {
+            val offset = defenders[index].position - runner.position
+            val direction = if (touching.size > 1) offset.unitDirectionOrNull() ?: runnerFacing
+                else firstDirection ?: runnerFacing
+            val spinDirection = when {
+                strike != RunnerMove.Spin -> 0f
+                direction.x < 0f -> -1f
+                else -> 1f
+            }
+            knockbacks.start(index, direction, distance, strike.chainLimit, extraInitialSpeed, spinDirection)
+        }
         return true
     }
 
@@ -370,6 +387,7 @@ class ArenaState(
     private fun firstContact(
         runner: Player,
         swept: Boolean,
+        strike: RunnerMove? = null,
         previousRunner: Player? = null,
         previousDefenders: List<Player>? = null,
         currentDefenders: List<Player> = defenders,
@@ -385,8 +403,16 @@ class ArenaState(
 
             val defenderStart = previousDefenders?.get(index)?.position ?: defender.position
             val radius = runner.radiusIn(size) + defender.radiusIn(size)
-            val fraction = firstContactFraction(defenderStart - runnerStart, defender.position - runner.position, radius)
-                ?: continue
+            val relativeStart = defenderStart - runnerStart
+            val relativeEnd = defender.position - runner.position
+            val strikeFraction = strike?.let { move ->
+                firstContactFraction(relativeStart, relativeEnd, radius + strikeReach)?.takeIf { fraction ->
+                    val contact = relativeStart + (relativeEnd - relativeStart) * fraction
+                    // Only a shove gets extra reach. A tackle still needs physical contact.
+                    move.pushDirection(contact) != null
+                }
+            }
+            val fraction = strikeFraction ?: firstContactFraction(relativeStart, relativeEnd, radius) ?: continue
             if (earliest == null || fraction < earliest.fraction) {
                 earliest = Contact(
                     index, fraction,
@@ -406,7 +432,11 @@ class ArenaState(
     )
 
 
+    private val strikeReach: Float get() = strikeReachDp * playerRadius / 18f
+
     private companion object {
+        const val strikeReachDp = 4f
+        const val contactTolerance = 0.002f
         val upfield = FieldVector(0f, -1f)
     }
 }

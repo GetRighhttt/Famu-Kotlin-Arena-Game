@@ -14,11 +14,11 @@ plugins {
 }
 
 android {
-    namespace = "com.stefan.floridaclassic"
+    namespace = "com.stefan.floridaklassic"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.stefan.floridaclassic"
+        applicationId = "com.stefan.floridaklassic"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

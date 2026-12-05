@@ -78,9 +78,15 @@ was reached first. [SweptContact.kt](../gameCore/src/commonMain/kotlin/com/stefa
 
 ## How knockback reaches the next defender
 
-During the strike window, Juke gives one defender a 2-yard base push on side
-contact. Spin gives the first defender a 3-yard base push away from the runner,
-including on a head-on hit. Spin can pass some of that push to a second defender.
+During the strike window, Juke gives defenders a 2-yard base push on side
+contact. Spin gives defenders a 3-yard base push away from the runner,
+including on a head-on hit. When the runner contacts several defenders at
+once, the move pushes each one away from the runner. Spin can also pass some
+of a push to another defender.
+
+Juke and Spin can push across a gap of up to 4 dp during the strike window.
+The reach applies to the runner's move. Tackles and transfers between defenders
+still use the distance between the player circles.
 
 ```text
 runner → defender 1 → defender 2
