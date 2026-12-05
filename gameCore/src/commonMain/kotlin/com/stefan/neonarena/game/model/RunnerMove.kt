@@ -4,7 +4,6 @@ import kotlin.math.abs
 
 /**
  * Defines the runner's moves and the windows in which they can change a tackle.
- * Both Juke directions use one cooldown.
  *
  * @author Stefan Bayne
  * @since 2026-12-05
@@ -17,13 +16,12 @@ enum class RunnerMove(
     internal val pushYards: Float,
     internal val chainLimit: Int,
 ) {
-    JukeLeft(0.04, 0.16, 0.16, 80f, 1.5f, 1),
-    JukeRight(0.04, 0.16, 0.16, 80f, 1.5f, 1),
-    Spin(0.07, 0.18, 0.22, 64f, 2.5f, 2),
-    Truck(0.09, 0.20, 0.26, 96f, 4f, 3),
+    JukeLeft(0.04, 0.18, 0.16, 100f, 2f, 1),
+    JukeRight(0.04, 0.18, 0.16, 100f, 2f, 1),
+    Spin(0.07, 0.21, 0.22, 84f, 3f, 2),
+    Truck(0.09, 0.24, 0.26, 120f, 5f, 3),
     ;
 
-    internal val cooldownKey get() = if (this == JukeRight) JukeLeft else this
     internal val strikeEnd get() = windupSeconds + strikeSeconds
     internal val duration get() = strikeEnd + recoverySeconds
 

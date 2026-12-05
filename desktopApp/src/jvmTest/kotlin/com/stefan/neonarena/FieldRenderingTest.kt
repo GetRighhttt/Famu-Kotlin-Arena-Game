@@ -74,7 +74,7 @@ class FieldRenderingTest {
     }
 
     @Test
-    fun tappingTruckShowsTheMoveAndItsCooldown() {
+    fun tappingTruckShowsTheMoveAndItCanBeUsedAgain() {
         val scene = ImageComposeScene(width = 360, height = 720) { App() }
         try {
             var frame = 0
@@ -91,8 +91,11 @@ class FieldRenderingTest {
             renderFrame().use { save(it, "portrait-truck.png") }
 
             repeat(35) { renderFrame().close() }
-            assertTrue(scene.findButton("Truck").config[SemanticsProperties.StateDescription].startsWith("Ready in "))
+            assertEquals("Ready", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
             assertEquals("Ready", scene.findButton("Spin").config[SemanticsProperties.StateDescription])
+            scene.pressButton("Truck")
+            repeat(4) { renderFrame().close() }
+            assertEquals("Active", scene.findButton("Truck").config[SemanticsProperties.StateDescription])
         } finally {
             scene.close()
         }

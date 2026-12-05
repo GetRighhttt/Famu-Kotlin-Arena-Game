@@ -52,9 +52,9 @@ fun App(useKeyboardHints: Boolean = false) {
 private fun Drive() {
     val playerRadius = with(LocalDensity.current) { 18.dp.toPx() }
     val pixelsPerDp = LocalDensity.current.density
-    val runningSpeed = with(LocalDensity.current) { 240.dp.toPx() }
+    val runningSpeed = with(LocalDensity.current) { 260.dp.toPx() }
     val scrollSpeed = with(LocalDensity.current) { 32.dp.toPx() }
-    val defenderSpeed = with(LocalDensity.current) { 140.dp.toPx() }
+    val defenderSpeed = with(LocalDensity.current) { 150.dp.toPx() }
     val viewModel = remember(playerRadius, runningSpeed, defenderSpeed, scrollSpeed) {
         ArenaViewModel(playerRadius, runningSpeed, defenderSpeed, scrollSpeed)
     }

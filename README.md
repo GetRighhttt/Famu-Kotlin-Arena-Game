@@ -68,17 +68,17 @@ The source code is available under the [MIT license](LICENSE).
 
 The field is three viewport heights long. A camera starts at the near end and
 advances toward the Rattlers end zone at 32.dp per second. The runner steers
-within the visible area at 240.dp per second while BCU defenders chase at
-140.dp per second. Start with one defender, then face another every 10 yards
-upfield, through the 90-yard milestone. The scoreboard shows yards to goal and
+within the visible area at 260.dp per second while BCU defenders chase at
+150.dp per second. The runner gets just over half a second before the chase
+starts. Begin with one defender, then face another every 10 yards upfield,
+through the 90-yard milestone. The scoreboard shows yards to goal and
 the number of active defenders. Each orange segment covers ten yards. Crossing
 a milestone again keeps the defender count steady. The yard numbers, sideline
 and midfield hash marks, goalposts, and end-zone lettering scroll with the field.
 
 The controls below the field activate Juke, Spin, or Truck. On desktop, press
 Q or E to juke left or right, Space to spin, and F to truck. Only one move can
-run at a time. Each move can start once every three seconds, and the two juke
-directions share that timer. A hit during the strike window can push a
+run at a time. As soon as it finishes, you can repeat it or choose another. A hit during the strike window can push a
 defender if the angle is right. Truck and Spin can carry the push into other
 defenders who are in its path.
 
